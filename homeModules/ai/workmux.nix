@@ -17,6 +17,7 @@ in {
     home.packages = with pkgs; [
       llm-agents.workmux
     ];
+    home.sessionVariables.WORKMUX_BACKEND = lib.mkIf config.modules.home.rex.enable "rex";
     programs.zsh.zsh-abbr.abbreviations = {
       wm = "workmux";
     };
