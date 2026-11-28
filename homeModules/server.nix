@@ -7,7 +7,6 @@
       enable = lib.mkDefault true;
       nix.enable = lib.mkDefault true;
       oh-my-posh.enable = lib.mkDefault true;
-      tmux.enable = lib.mkDefault true;
       rex = {
         enable = lib.mkDefault true;
         server.enable = lib.mkDefault true;
