@@ -27,6 +27,16 @@ in {
       };
     };
 
+    xdg.userDirs = {
+      enable = true;
+      projects = "${config.home.homeDirectory}/code";
+    };
+
+    home.file."code/.directory".text = ''
+      [Desktop Entry]
+      Icon=folder-code
+    '';
+
     programs.noctalia.settings.theme.templates = lib.mkIf config.modules.desktop.noctalia-shell.enable {
       enable_builtin_templates = true;
       builtin_ids = ["luciole"];
