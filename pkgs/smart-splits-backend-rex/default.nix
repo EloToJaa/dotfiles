@@ -6,7 +6,7 @@
 }:
 vimUtils.buildVimPlugin {
   pname = "smart-splits-backend-rex";
-  version = "0-unstable-2026-11-25";
+  version = "0.0.4-unstable-2026-11-25";
 
   src = fetchFromGitHub {
     owner = "rawnly";
