@@ -11,7 +11,22 @@
 
   modules.shared.nfs.enable = false;
 
-  services.nixbot.evalMaxMemorySize = 16 * 1024;
+  services.nixbot.evalMaxMemorySize = 8 * 1024;
+
+  nix.settings = {
+    max-jobs = 4;
+    cores = 3;
+  };
+
+  systemd.services = {
+    nix-daemon.serviceConfig = {
+      MemoryHigh = "16G";
+      MemoryMax = "20G";
+    };
+    tailscaled.serviceConfig.OOMScoreAdjust = -900;
+    sshd.serviceConfig.OOMScoreAdjust = -900;
+    alloy.serviceConfig.MemoryMin = "256M";
+  };
 
   swapDevices = [
     {
