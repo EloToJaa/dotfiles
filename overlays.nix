@@ -7,7 +7,11 @@
       yamtrack-src = inputs.yamtrack;
     };
 
-  modifiedPackages = _final: prev: {
+  modifiedPackages = final: prev: {
+    # The 26.05 backport of deno 2.9.8 (NixOS/nixpkgs#580339) builds rusty-v8 150 with
+    # the release's older gn, which rejects V8's build files, so Hydra has no cached deno.
+    deno = final.unstable.deno;
+
     jellyfin-web = prev.unstable.jellyfin-web.overrideAttrs {
       installPhase = ''
         runHook preInstall
