@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   inherit (config.lib.nixvim) mkRaw;
@@ -13,6 +14,7 @@ in {
     programs.nixvim = {
       plugins.smart-splits = {
         enable = true;
+        package = pkgs.unstable.vimPlugins.smart-splits-nvim;
         settings = {
           ignored_buftypes = [
             "nofile"
@@ -22,35 +24,26 @@ in {
           ignored_filetypes = [
             "NvimTree"
           ];
-          default_amount = 3;
-          at_edge = "wrap";
-          float_win_behavior = "previous";
-          move_cursor_same_row = false;
-          cursor_follows_swapped_bufs = false;
-          resize_mode = {
-            quit_key = "<ESC>";
-            resize_keys = [
-              "h"
-              "j"
-              "k"
-              "l"
+          resize = {
+            amount = 3;
+            ignored_events = [
+              "BufEnter"
+              "WinEnter"
             ];
-            silent = false;
-            hooks = {
-              on_enter = null;
-              on_leave = null;
-            };
           };
-          ignore_events = [
-            "BufEnter"
-            "WinEnter"
-          ];
-          multiplexer_integration = null;
-          disable_multiplexer_nav_when_zoomed = true;
-          kitty_password = null;
-          log_level = "info";
+          move = {
+            at_edge = "wrap";
+            same_row = false;
+          };
+          swap.move_cursor = false;
+          mux = {
+            backend = "smart-splits-backend-rex";
+            warn_if_unusable = false;
+          };
+          log.level = "info";
         };
       };
+      extraPlugins = [pkgs.smart-splits-backend-rex];
       keymaps = [
         {
           mode = "n";
@@ -99,12 +92,6 @@ in {
           key = "<C-l>";
           action = mkRaw "require('smart-splits').move_cursor_right";
           options.desc = "Move cursor right";
-        }
-        {
-          mode = "n";
-          key = "<C-\\>";
-          action = mkRaw "require('smart-splits').move_cursor_previous";
-          options.desc = "Move cursor previous";
         }
         {
           mode = "n";

@@ -109,7 +109,7 @@ else
     # Pinned to stable release tags; skip development commits between releases.
     "${update[@]}" --version=stable --version-regex '^v([0-9]+\.[0-9]+\.[0-9]+)$'
     ;;
-  yazi-* | ai-*)
+  yazi-* | ai-* | smart-splits-backend-rex)
     # These definitions pin git revisions rather than tagged releases.
     "${update[@]}" --version=branch
     ;;

@@ -14,6 +14,7 @@
   computer-use-linux = pkgs.unstable.callPackage ./computer-use-linux {};
   delfin = pkgs.unstable.callPackage ./delfin {};
   energa-my-meter = pkgs.unstable.callPackage ./energa-my-meter {};
+  smart-splits-backend-rex = pkgs.unstable.callPackage ./smart-splits-backend-rex {};
   stack-in-card = pkgs.callPackage ./stack-in-card {};
   streamystats = pkgs.callPackage ./streamystats {};
   tapo-control = pkgs.unstable.callPackage ./tapo-control {};
