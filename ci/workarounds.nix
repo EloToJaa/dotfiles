@@ -5,12 +5,6 @@
 }: let
   pytapo_version = pkgs.home-assistant.python3Packages.pytapo.version;
 
-  nix_update = {
-    reason = "Nix 2.35 no longer copies a dirty flake into the store on `nix flake metadata`, so nix-update 1.16.0 fails every version bump while prefetching hashes.";
-    removeWhen = "https://github.com/Mic92/nix-update/pull/692 is merged and nixpkgs ships a nix-update release containing it; the patch then no longer applies and the build fails.";
-    check = ''test "$(gh api repos/Mic92/nix-update/pulls/692 --jq .merged)" = true'';
-  };
-
   unmanaged = {
     unifi-network-mcp = {
       reason = "Its source is the unifi-mcp flake input, so the input update bumps the source and package metadata together.";
@@ -31,7 +25,7 @@
     };
   };
 
-  checked = lib.filterAttrs (_: workaround: workaround ? check) ({nix-update = nix_update;} // unmanaged);
+  checked = lib.filterAttrs (_: workaround: workaround ? check) unmanaged;
 
   checkEffect = effects.mkEffect {
     name = "check-workarounds";
@@ -54,17 +48,6 @@
     '';
   };
 in {
-  nix-update = pkgs.nix-update.overrideAttrs (old: {
-    patches =
-      (old.patches or [])
-      ++ [
-        (pkgs.fetchpatch {
-          url = "https://github.com/Mic92/nix-update/commit/d545c1fad667e573128cad0db55fdc77134a4d3c.patch";
-          includes = ["nix_update/options.py"];
-          hash = "sha256-SLxMCM1T5ymd3r5X7Fvz8z/LCUyQcCUvNu1+Y773Tvg=";
-        })
-      ];
-  });
   unmanaged = builtins.attrNames unmanaged;
   inherit checkEffect;
 }

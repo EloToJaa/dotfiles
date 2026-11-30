@@ -9,7 +9,7 @@
   pkgs = inputs.nixpkgs-unstable.legacyPackages.${system};
   effects = inputs.nixbot.lib.effects {inherit pkgs;};
   workarounds = import ./workarounds.nix {inherit lib pkgs effects;};
-  inherit (workarounds) nix-update unmanaged;
+  inherit (workarounds) unmanaged;
   packages = builtins.filter (name: !builtins.elem name unmanaged) (builtins.attrNames self.packages.${system});
   taggedInputs = ["clan-core" "bun2nix" "unifi-mcp" "yamtrack" "agent-browser-skills" "mattpocock-skills" "workmux-skills"];
   mkUpdate = kind: name:
@@ -18,7 +18,7 @@
       checkout = true;
       lock = "dotfiles-update-${kind}-${name}";
       secretsMap.git.type = "GitToken";
-      inputs = with pkgs; [git gh nix coreutils gnugrep gnused gnutar gzip curl jq] ++ [nix-update inputs.bun2nix.packages.${system}.default];
+      inputs = with pkgs; [git gh nix coreutils gnugrep gnused gnutar gzip curl jq nix-update] ++ [inputs.bun2nix.packages.${system}.default];
       effectScript = ''
         set -euo pipefail
         export NIX_CONFIG="experimental-features = nix-command flakes"
