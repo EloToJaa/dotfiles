@@ -199,7 +199,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     unifi-mcp = {
-      url = "github:sirkirby/unifi-mcp/network/v0.53.0";
+      url = "github:sirkirby/unifi-mcp/network/v0.53.1";
       flake = false;
     };
     yamtrack = {
