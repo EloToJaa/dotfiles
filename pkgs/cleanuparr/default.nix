@@ -13,7 +13,7 @@
   platform = builtins.getAttr stdenv.hostPlatform.system {
     x86_64-linux = {
       suffix = "linux-amd64";
-      hash = "sha256-wiJtMbhIt5hUHJQ/08fGeExldg8jzpgcrWvDe9q9te4=";
+      hash = "sha256-RZc7SJqxhhbBVoNuq61Wfde+ifEGloYsvnG6k3faD/Y=";
     };
     aarch64-linux = {
       suffix = "linux-arm64";
@@ -23,7 +23,7 @@
 in
   stdenv.mkDerivation (finalAttrs: {
     pname = "cleanuparr";
-    version = "2.11.2";
+    version = "2.11.3";
 
     src = fetchurl {
       url = "https://github.com/Cleanuparr/Cleanuparr/releases/download/v${finalAttrs.version}/Cleanuparr-${finalAttrs.version}-${platform.suffix}.zip";
