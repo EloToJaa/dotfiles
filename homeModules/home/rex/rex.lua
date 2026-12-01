@@ -87,21 +87,6 @@ rex.action({
   end,
 })
 
-rex.action({
-  name = "run_detached",
-  title = "Run command in the background",
-  args = { command = "array" },
-  run = function(_, args)
-    local _, err = rex.session.new_block({
-      flavor = terminal .. ".shell",
-      options = { command = args.command },
-    })
-    if err ~= nil then
-      error(err, 0)
-    end
-  end,
-})
-
 local directions = { h = "left", j = "down", k = "up", l = "right" }
 for key, direction in pairs(directions) do
   rex.bind("ctrl+" .. key, "smart_focus", { direction = direction, key = "ctrl+" .. key })
@@ -135,8 +120,6 @@ bind_prefixed("p", "pane.paste")
 bind_prefixed("m", "popup", { command = { "btop" } })
 bind_prefixed("g", "popup", { command = { "lazygit" }, here = true })
 bind_prefixed("shift+g", "popup", { command = { "gh", "dash" } })
-bind_prefixed("a", "popup", { command = { "workmux", "dashboard" } })
-bind_prefixed("b", "run_detached", { command = { "workmux", "sidebar" } })
 
 for number = 1, 9 do
   rex.bind("alt+" .. number, "client.tab.goto", { index = number - 1 })

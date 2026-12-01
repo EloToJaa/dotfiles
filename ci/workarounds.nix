@@ -14,10 +14,6 @@
       reason = "Its source is a flake input, so the input update bumps the source and package metadata together.";
       removeWhen = "Never, while its source stays a flake input.";
     };
-    tmux-smart-splits = {
-      reason = "smart-splits.nvim v3.0.0 moved every multiplexer backend into a separate repository and deleted the smart-splits.tmux file this plugin loads. A bump would still build, since mkTmuxPlugin never checks that the file exists, but leave tmux navigation dead at runtime.";
-      removeWhen = "The package follows the repository that now hosts the tmux backend.";
-    };
     tapo-control = {
       reason = "7.2.7 requires pytapo 3.4.26 and imports modules missing from older pytapo, which the guard in pkgs/tapo-control refuses to paper over. Updating it daily only produced a failing effect.";
       removeWhen = "nixpkgs ships pytapo 3.4.26 or newer.";
