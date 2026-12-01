@@ -37,13 +37,19 @@ in {
           };
           swap.move_cursor = false;
           mux = {
-            backend = "smart-splits-backend-rex";
+            backend = [
+              "smart-splits-backend-tmux"
+              "smart-splits-backend-rex"
+            ];
             warn_if_unusable = false;
           };
           log.level = "info";
         };
       };
-      extraPlugins = [pkgs.smart-splits-backend-rex];
+      extraPlugins = with pkgs; [
+        smart-splits-backend-tmux
+        smart-splits-backend-rex
+      ];
       keymaps = [
         {
           mode = "n";
