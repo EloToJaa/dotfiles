@@ -72,6 +72,9 @@ in {
           # PAPERLESS_TIKA_ENABLED = "1";
           # PAPERLESS_TIKA_GOTENBERG_ENDPOINT = "http://127.0.0.1:3000";
           # PAPERLESS_TIKA_ENDPOINT = "http://127.0.0.1:9998";
+          # Paperless 3 keeps duplicate files by default, so an invoice matched by a
+          # vendor mail rule and the catch-all inbox rule was stored twice.
+          PAPERLESS_CONSUMER_DELETE_DUPLICATES = true;
           PAPERLESS_CONSUMER_IGNORE_PATTERN = [
             ".DS_STORE/*"
             "desktop.ini"
