@@ -11,8 +11,9 @@
   # Upstream's preCheck runs clippy with -D warnings and src/platform/fs.rs trips
   # clippy::byte_char_slices; the skipped tests shell out to /bin/ps, which the
   # build sandbox lacks; the toolbar reveal test races other tests on a shared
-  # settings file.
+  # settings file. rustc overflowed its stack compiling zbus 6.1.0 on worker.
   rexRunePackage = inputs.rex-rune.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+    env = (old.env or {}) // {RUST_MIN_STACK = "33554432";};
     preCheck = builtins.replaceStrings ["-- -D warnings"] ["-- -D warnings -A clippy::byte_char_slices"] old.preCheck;
     checkFlags =
       (old.checkFlags or [])
