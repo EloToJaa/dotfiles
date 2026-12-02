@@ -5,16 +5,16 @@
 }:
 buildGoModule (finalAttrs: {
   pname = "truenas-mcp";
-  version = "1.0.1";
+  version = "1.0.2";
 
   src = fetchFromGitHub {
     owner = "truenas";
     repo = "truenas-mcp";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-GgZ8I4kRxJNrctqSg/PxAaksgdekQPL3bD4+eK2wCIU=";
+    hash = "sha256-nHCjgoIcY2BanTnJUZ3jPF0dZmEJw79M9ihQDLvCcVQ=";
   };
 
-  vendorHash = "sha256-RCcyGLepRB1YMTb6hvAyskYTzHrKlwqjRdnRLfdydls=";
+  vendorHash = "sha256-MT2ExeKXklD1A0OsPoH3e9we3A8OY7i9UzB0wDhCBIE=";
 
   subPackages = ["cmd/truenas-mcp"];
 
