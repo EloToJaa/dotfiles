@@ -8,20 +8,12 @@
 }: let
   inherit (lib) mkOption mkEnableOption types;
   cfg = config.modules.home.rex;
-  # Upstream's preCheck runs clippy with -D warnings and src/platform/fs.rs trips
-  # clippy::byte_char_slices; the skipped tests shell out to /bin/ps, which the
-  # build sandbox lacks; the toolbar reveal test races other tests on a shared
-  # settings file. rustc overflowed its stack compiling zbus 6.1.0 on worker.
+  # rustc overflowed its stack compiling zbus 6.1.0 on worker. Since 0.15.1 the
+  # release test binary fails to link (relocation truncated to fit:
+  # R_X86_64_GOTPCREL in wgpu_core), so upstream's test suite is skipped.
   rexRunePackage = inputs.rex-rune.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
     env = (old.env or {}) // {RUST_MIN_STACK = "33554432";};
-    preCheck = builtins.replaceStrings ["-- -D warnings"] ["-- -D warnings -A clippy::byte_char_slices"] old.preCheck;
-    checkFlags =
-      (old.checkFlags or [])
-      ++ [
-        "--skip=ssh::install::tests::stop_kills_group_and_drop_kills_without_waiting_for_a_question"
-        "--skip=ssh::install::tests::stop_sweeps_a_term_ignoring_group_member_without_terminal_fds"
-        "--skip=app::tests::toolbar_reveal_tests::reveal_toolbar_floats_it_from_the_keyboard_to_move_or_close_the_window"
-      ];
+    doCheck = false;
   });
   workspace_path = "${config.xdg.configHome}/rex-rune/workspace.json";
 in {
