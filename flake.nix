@@ -215,7 +215,7 @@
       flake = false;
     };
     workmux-skills = {
-      url = "github:raine/workmux/v0.1.285";
+      url = "github:raine/workmux/v0.1.286";
       flake = false;
     };
   };
