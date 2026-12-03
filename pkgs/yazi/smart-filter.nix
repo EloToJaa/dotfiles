@@ -5,13 +5,13 @@
 }:
 stdenv.mkDerivation {
   pname = "yaziPlugins-smart-filter";
-  version = "0-unstable-2026-12-01";
+  version = "0-unstable-2026-12-02";
 
   src = fetchFromGitHub {
     owner = "yazi-rs";
     repo = "plugins";
-    rev = "190f2dba5c6a37a1d924f39faaf38609fc9873c9";
-    hash = "sha256-97sAFKHJSe5SWuS5O3Ht52Ei8HMQmIPPSE6xpltkXCY=";
+    rev = "97fc4fe162280bbb9bc0d9d77c3c46a1f2518036";
+    hash = "sha256-yOdK1DM7SQEhtF4sjVZUxrsftvcNS5dD23dC90zb5y4=";
   };
 
   buildPhase = ''
