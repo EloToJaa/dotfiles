@@ -8,7 +8,7 @@
   uv2nix,
   unifi-mcp-src,
 }: let
-  version = "0.53.1";
+  version = "0.53.2";
   workspace = uv2nix.lib.workspace.loadWorkspace {
     workspaceRoot = unifi-mcp-src;
   };
