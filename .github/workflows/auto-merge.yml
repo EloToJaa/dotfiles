@@ -1,11 +1,16 @@
 name: Auto Merge Dependency Updates
 on:
+  # pull_request instead of pull_request_target: GitHub blocks
+  # pull_request_target on public repositories by default
+  # (https://gh.io/securely-using-pull_request_target#default-policy-for-pull_request_target).
   # labeled: nixbot adds labels after opening the PR, so the opened event's
   # payload may not include them yet.
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, labeled]
 jobs:
   auto-merge-dependency-updates:
+    # Fork PRs only get a read-only token, so they can't enable auto-merge.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: write
