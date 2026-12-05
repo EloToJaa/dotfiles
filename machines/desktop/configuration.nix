@@ -21,6 +21,7 @@ in {
   imports = [
     inputs.craftapps.nixosModules.default
     inputs.srvos.nixosModules.desktop
+    ./vm.nix
     ./../../nixosModules/desktop.nix
     ../../homeModules/vars.nix
     {
