@@ -51,7 +51,6 @@
     nixbot = {
       url = "github:Mic92/nixbot";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs-master.url = "github:nixos/nixpkgs/master";
