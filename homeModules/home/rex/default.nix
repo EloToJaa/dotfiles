@@ -26,11 +26,28 @@ in {
       default = ./rex.lua;
       description = "Lua configuration written to ~/.config/rex/init.lua";
     };
+    extraConfig = mkOption {
+      type = types.lines;
+      default = "";
+      description = "Lua appended to the Rex configuration";
+    };
   };
+  imports = [./leaf.nix];
   config = lib.mkIf cfg.enable {
     programs.rex = {
       enable = true;
-      inherit (cfg) config;
+      config =
+        if cfg.config == null || cfg.extraConfig == ""
+        then cfg.config
+        else
+          lib.concatLines [
+            (
+              if builtins.isPath cfg.config
+              then builtins.readFile cfg.config
+              else cfg.config
+            )
+            cfg.extraConfig
+          ];
       # the guard is added through home-manager's ~/.ssh/config, which is unmanaged here
       sshGuard = lib.mkDefault config.programs.ssh.enable;
     };

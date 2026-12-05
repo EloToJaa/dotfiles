@@ -532,6 +532,26 @@
         "type": "github"
       }
     },
+    "leaf": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796409741,
+        "narHash": "sha256-dlNXsDyLjFEz7/5gghBzvKr0Y+L+m3jEbOexUdhbRAM=",
+        "owner": "DeepanshuMishraa",
+        "repo": "leaf",
+        "rev": "6fecc78c45e65086fda2418158fc6ef4faf92678",
+        "type": "github"
+      },
+      "original": {
+        "owner": "DeepanshuMishraa",
+        "repo": "leaf",
+        "type": "github"
+      }
+    },
     "llm-agents": {
       "inputs": {
         "bun2nix": "bun2nix_2",
@@ -1228,6 +1248,7 @@
         "flake-parts": "flake-parts_2",
         "helium": "helium",
         "home-manager": "home-manager",
+        "leaf": "leaf",
         "llm-agents": "llm-agents",
         "luciole": "luciole",
         "mattpocock-skills": "mattpocock-skills",
