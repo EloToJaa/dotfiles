@@ -22,6 +22,7 @@
     ./nix.nix # nix
     ./packages.nix # other packages
     ./shell.nix # shell programs
+    ./ssh.nix # ssh client keys
     ./tldr.nix # tldr
     ./variables.nix # environment variables
   ];
