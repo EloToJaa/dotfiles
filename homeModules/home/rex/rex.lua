@@ -125,3 +125,6 @@ for number = 1, 9 do
   rex.bind("alt+" .. number, "client.tab.goto", { index = number - 1 })
 end
 rex.bind("alt+0", "client.tab.goto", { index = 9 })
+
+-- https://github.com/alexrlocke/neorex#pickers-in-rexs-command-palette
+pcall(dofile, os.getenv("HOME") .. "/.local/state/neorex/rex.lua")

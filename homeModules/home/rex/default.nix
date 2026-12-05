@@ -39,7 +39,9 @@ in {
     # module's unconditional `loginctl enable-linger` warning does not apply.
     # This also drops any other home-manager warnings, because they cannot be filtered.
     warnings = lib.mkIf (cfg.server.enable && (osConfig.users.users.${config.home.username}.linger or false)) (lib.mkForce []);
-    home.packages = lib.optionals cfg.client.enable [rexRunePackage];
+    home.packages =
+      [inputs.neorex.packages.${pkgs.stdenv.hostPlatform.system}.default]
+      ++ lib.optionals cfg.client.enable [rexRunePackage];
 
     # Merged into the live file so the client can keep writing its own state (sessions, window size)
     home.activation.rexRuneWorkspace = lib.mkIf cfg.client.enable (lib.hm.dag.entryAfter ["writeBoundary"] ''
