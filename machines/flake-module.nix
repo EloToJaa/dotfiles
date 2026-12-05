@@ -32,6 +32,10 @@ in {
           deploy.targetHost = "${username}@100.112.233.120";
           tags = ["desktop"];
         };
+        vm = {
+          deploy.targetHost = "${username}@vm";
+          tags = ["desktop"];
+        };
         server = {
           deploy.targetHost = "${username}@100.120.221.4";
           tags = ["server"];
