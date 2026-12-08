@@ -16,6 +16,11 @@
     doCheck = false;
   });
   workspace_path = "${config.xdg.configHome}/rex-rune/workspace.json";
+  neorex = inputs.neorex.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  # https://github.com/alexrlocke/neorex#pickers-in-rexs-command-palette
+  neorex_actions = ''
+    dofile("${neorex}/share/neorex/runtime/rex/neorex.lua")
+  '';
 in {
   options.modules.home.rex = {
     enable = mkEnableOption "Enable rex terminal multiplexer";
@@ -36,18 +41,15 @@ in {
   config = lib.mkIf cfg.enable {
     programs.rex = {
       enable = true;
-      config =
-        if cfg.config == null || cfg.extraConfig == ""
-        then cfg.config
-        else
-          lib.concatLines [
-            (
-              if builtins.isPath cfg.config
-              then builtins.readFile cfg.config
-              else cfg.config
-            )
-            cfg.extraConfig
-          ];
+      config = lib.mkIf (cfg.config != null) (lib.concatLines [
+        (
+          if builtins.isPath cfg.config
+          then builtins.readFile cfg.config
+          else cfg.config
+        )
+        neorex_actions
+        cfg.extraConfig
+      ]);
       # the guard is added through home-manager's ~/.ssh/config, which is unmanaged here
       sshGuard = lib.mkDefault config.programs.ssh.enable;
     };
@@ -57,7 +59,7 @@ in {
     # This also drops any other home-manager warnings, because they cannot be filtered.
     warnings = lib.mkIf (cfg.server.enable && (osConfig.users.users.${config.home.username}.linger or false)) (lib.mkForce []);
     home.packages =
-      [inputs.neorex.packages.${pkgs.stdenv.hostPlatform.system}.default]
+      [neorex]
       ++ lib.optionals cfg.client.enable [rexRunePackage];
 
     # Merged into the live file so the client can keep writing its own state (sessions, window size)
