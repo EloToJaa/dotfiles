@@ -61,7 +61,8 @@ At 05:00 UTC, independent effects update each package exported by `pkgs/pkgs.nix
 `pkgs/ai`, explicitly exported by `pkgs/pkgs.nix`)
 (except Yamtrack, handled by its source input) and each tagged input below the
 `# update` comment: `clan-core`, `bun2nix`, `unifi-mcp`, `yamtrack`, and the
-AI skill sources `agent-browser-skills`, `mattpocock-skills` and `workmux-skills`. Each has its own
+AI skill sources `agent-browser-skills`, `mattpocock-skills` and `workmux-skills`, and the
+Rex Rune client `rex-rune`. Each has its own
 lock, branch and PR; an individual failure does not prevent the others running.
 PRs are titled `<name>: <old version> -> <new version>` like numtide/llm-agents.nix,
 using the package's `version` or the input's release reference without a leading
@@ -74,7 +75,7 @@ Yazi and AI extension packages follow their upstream default branch revisions; t
 untagged `anthropic-skills` and `tstack-skills` inputs move with `flake.lock` updates.
 Yamtrack's package version and changelog follow its source tag. Dreame updates are
 restricted to stable `v2.*.*` release tags; v1 releases and betas are excluded.
-Bun2nix and Yamtrack select numeric stable release tags. Clan currently publishes
+Bun2nix, Yamtrack and Rex Rune select numeric stable release tags. Clan currently publishes
 numeric release branches (`26.05`), not release tags: its updater selects the
 latest numeric release branch. Development branches and demo tags are excluded.
 
