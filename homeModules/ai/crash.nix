@@ -1,9 +1,12 @@
 {
   config,
+  host,
   lib,
   pkgs,
+  settings,
   ...
 }: let
+  inherit (settings) dotfilesDirectory;
   cfg = config.modules.ai.crash;
   stateDir = "${config.home.homeDirectory}/.local/state/ai-crash";
   skill = ./skills/diagnose-crash/SKILL.md;
@@ -24,9 +27,10 @@
     signal=''${4:-unknown}
     when=$(coredumpctl list "$pid" --no-pager --no-legend 2>/dev/null | tail -1 | cut -d' ' -f1-4) || true
     when=''${when:-unknown}
+    branch="fix/crash-''${comm//[^A-Za-z0-9._-]/-}-$pid"
 
     prompt=$(cat <<PROMPT
-    A process crashed on this machine and I want to know why.
+    A process crashed on ${host} and I want it diagnosed and fixed.
 
     What systemd-coredump recorded:
       process:  $comm
@@ -35,20 +39,32 @@
       signal:   $signal
       time:     $when
 
-    Use the diagnose-crash skill at ${skill}. Establish the facts from the
-    core dump and report evidence separately from inference. Do not modify the
-    system. Delete any temporary core dump after inspection.
+    Use the diagnose-crash skill at ${skill}. You are in a fresh worktree of
+    the dotfiles repo that configures this machine (host ${host}) on branch
+    $branch; read AGENTS.md first.
+
+    1. Diagnose: establish the facts from the core dump and report evidence
+       separately from inference. Delete any temporary core dump after
+       inspection.
+    2. Restore service on ${host}: apply a manual fix or workaround so the
+       affected program runs again, verify it, and list every change you made
+       and how to undo it.
+    3. If the root cause belongs in the dotfiles config, fix it on this
+       branch, run nix fmt and build the ${host} toplevel, and open a PR
+       without auto-merge. Do not deploy.
     PROMPT
     )
 
     export PATH="${runtimePath}:$PATH"
-    workspace=${stateDir}/workspace
-    mkdir -p "$workspace"
+    base=main
+    ${lib.getExe pkgs.git} -C ${dotfilesDirectory} fetch --quiet origin main && base=origin/main
 
     # Adding an existing project may fail; the thread start below is what matters.
-    ${t3} project add --title "Crash diagnosis" "$workspace" >/dev/null 2>&1 || true
-    ${t3} thread start --title "Diagnose crash: $comm ($pid)" "$workspace" "$prompt"
-    exec ${t3} app "$workspace"
+    ${t3} project add ${dotfilesDirectory} >/dev/null 2>&1 || true
+    ${t3} thread start --title "Fix crash: $comm ($pid)" \
+      --worktree "$base" --branch "$branch" \
+      ${dotfilesDirectory} "$prompt"
+    exec ${t3} app ${dotfilesDirectory}
   '';
 
   crash-watch = pkgs.writeShellScriptBin "ai-crash-watch" ''
