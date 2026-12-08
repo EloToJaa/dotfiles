@@ -59,6 +59,12 @@ elif [[ $kind == input ]]; then
     prefix=github:raine/workmux/
     suffix=
     ;;
+  rex-rune)
+    upstream=https://github.com/shuv1337/rex-rune.git
+    pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'
+    prefix=github:shuv1337/rex-rune/
+    suffix=
+    ;;
   *)
     echo "Unsupported tagged input: $name" >&2
     exit 1
