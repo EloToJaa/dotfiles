@@ -4,7 +4,6 @@
   };
   imports = [
     ./auto-session.nix
-    ./bufferline.nix
     ./cmp.nix
     ./comment.nix
     ./format.nix
