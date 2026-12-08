@@ -72,7 +72,6 @@
         plugins = {
           enable = lib.mkDefault true;
           auto-session.enable = lib.mkDefault true;
-          bufferline.enable = lib.mkDefault true;
           cmp.enable = lib.mkDefault true;
           comment.enable = lib.mkDefault true;
           format.enable = lib.mkDefault true;
