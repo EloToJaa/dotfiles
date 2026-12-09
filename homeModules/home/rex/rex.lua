@@ -32,6 +32,32 @@ local function is_vim_like(block_id)
   return vim_like_processes[foreground.name] == true
 end
 
+local function process_argv(pid)
+  local result = rex.exec({ "cat", "/proc/" .. pid .. "/cmdline" })
+  if result == nil or not result.ok then
+    return {}
+  end
+  local argv = {}
+  for arg in result.stdout:gmatch("[^%z]+") do
+    argv[#argv + 1] = arg
+  end
+  return argv
+end
+
+-- A neorex pane is a client of a headless Neovim, so its own cwd stays where the pane started.
+local function neorex_directory(foreground)
+  local argv = process_argv(foreground.pid)
+  if argv[2] ~= "pane" or argv[3] == nil then
+    return nil
+  end
+  local server = argv[3]:gsub("%.sock$", ".nvim.sock")
+  local result = rex.exec({ "nvim", "--server", server, "--remote-expr", "getcwd()" })
+  if result == nil or not result.ok or result.stdout == "" then
+    return nil
+  end
+  return (result.stdout:gsub("%s+$", ""))
+end
+
 local function pane_directory(block_id)
   if block_id == nil then
     return nil
@@ -43,6 +69,9 @@ local function pane_directory(block_id)
   local foreground = foreground_process(block_id)
   if foreground == nil then
     return nil
+  end
+  if foreground.name == "neorex" then
+    return neorex_directory(foreground) or foreground.cwd
   end
   return foreground.cwd
 end
