@@ -17,7 +17,6 @@
       group = "media";
       path = "/api/system/ping";
     };
-    forwardAuth.bypass = ["^/api/"];
     umaskUnits = ["bazarr"];
   };
 in {
