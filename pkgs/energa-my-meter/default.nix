@@ -7,13 +7,13 @@
 buildHomeAssistantComponent (finalAttrs: {
   owner = "thedeemling";
   domain = "energa_my_meter";
-  version = "2.4.4";
+  version = "2.4.5";
 
   src = fetchFromGitHub {
     owner = finalAttrs.owner;
     repo = "hass-energa-my-meter";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-R1kPebZRMQGKhgCDbk4XKMyO5kZxgsi+SsU7w3q111g=";
+    hash = "sha256-rGvAW8Hleo7CQphVi/8ZAy+u7dFW6IlTuWISfnsXvGA=";
   };
 
   dependencies = with home-assistant.python3Packages; [
