@@ -292,15 +292,14 @@
         if name == "10"
         then "0"
         else name;
-      # Bare digits select a position, so force name lookup.
     in [
-      (lib.nameValuePair "Mod+${key}" "workspace-switch --name ${name}")
-      (lib.nameValuePair "Mod+Shift+${key}" "column-move-to-workspace --name ${name}")
+      (lib.nameValuePair "Mod+${key}" "workspace-switch ${name}")
+      (lib.nameValuePair "Mod+Shift+${key}" "column-move-to-workspace ${name}")
     ])
     named_workspaces
     ++ lib.concatMap (n: [
-      (lib.nameValuePair "Mod+Alt+${toString n}" "workspace-switch ${toString n}")
-      (lib.nameValuePair "Mod+Alt+Shift+${toString n}" "column-move-to-workspace ${toString n}")
+      (lib.nameValuePair "Mod+Alt+${toString n}" "workspace-switch --index ${toString n}")
+      (lib.nameValuePair "Mod+Alt+Shift+${toString n}" "column-move-to-workspace --index ${toString n}")
     ])
     numbers
   );
