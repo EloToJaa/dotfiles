@@ -35,8 +35,13 @@
       inherit (final.stdenv.hostPlatform) system;
       config = {
         allowUnfree = true;
-        # gtk2 is marked broken pending removal; omnissa-horizon-client still needs it.
-        problems.handlers."gtk+".broken = "warn";
+        problems.handlers = {
+          # gtk2 is marked broken pending removal; omnissa-horizon-client still needs it.
+          "gtk+".broken = "warn";
+          # flask-wtf 1.3.0 was mistakenly marked broken for wtforms < 3.3.0 in unstable
+          # (reverted in NixOS/nixpkgs@e97134b5f1); pgadmin4 depends on it.
+          flask-wtf.broken = "warn";
+        };
       };
       overlays = [
         inputs.llm-agents.overlays.shared-nixpkgs
