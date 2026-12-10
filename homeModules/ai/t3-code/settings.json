@@ -13,12 +13,16 @@
       "model": "gpt-6-luna"
     },
     {
-      "provider": "claudeAgent",
-      "model": "claude-opus-5-5"
+      "provider": "antigravity",
+      "model": "gemini-4-neon"
     },
     {
-      "provider": "claudeAgent",
-      "model": "claude-sonnet-5-5"
+      "provider": "antigravity",
+      "model": "gemini-4-carbon"
+    },
+    {
+      "provider": "antigravity",
+      "model": "gemini-4-hydrogen"
     }
   ],
   "storageCleanup": {
@@ -31,19 +35,34 @@
   "worktreesDirectory": "~/.worktrees",
   "enableProviderUpdateChecks": false,
   "speechPostProcessingModelSelection": {
-    "instanceId": "claudeAgent",
-    "model": "claude-haiku-5-5"
+    "instanceId": "antigravity",
+    "model": "gemini-4-hydrogen",
+    "options": [
+      {
+        "id": "thought_level",
+        "value": "low"
+      }
+    ]
   },
   "defaultAutoPull": true,
   "defaultModelSelection": {
-    "instanceId": "claudeAgent",
-    "model": "claude-opus-5-5"
+    "instanceId": "antigravity",
+    "model": "gemini-4-neon",
+    "options": [
+      {
+        "id": "thought_level",
+        "value": "high"
+      }
+    ]
   },
   "defaultRuntimeMode": "auto",
   "projectSettingsFolded": true,
+  "providerDisplayNamesMigrated": true,
+  "githubStarPromptDismissed": true,
   "idleCompaction": "onReturn",
   "snoozeLimitedThreads": true,
   "autoResumeLimitedThreads": true,
+  "linkedEnvironmentsEnabled": true,
   "sidebarAutoSettleKeepPullRequests": true,
   "backgroundActivity": {
     "schemaVersion": 1,
@@ -61,22 +80,22 @@
     "mode": "conventional_commits"
   },
   "sourceControlWriterModelSelection": {
-    "instanceId": "claudeAgent",
-    "model": "claude-sonnet-5-5",
+    "instanceId": "antigravity",
+    "model": "gemini-4-hydrogen",
     "options": [
       {
-        "id": "effort",
+        "id": "thought_level",
         "value": "low"
       }
     ]
   },
   "reviewGuidesEnabled": true,
   "reviewGuideModelSelection": {
-    "instanceId": "claudeAgent",
-    "model": "claude-sonnet-5-5",
+    "instanceId": "antigravity",
+    "model": "gemini-4-hydrogen",
     "options": [
       {
-        "id": "effort",
+        "id": "thought_level",
         "value": "low"
       }
     ]
@@ -86,6 +105,8 @@
       "driver": "cursor",
       "enabled": true,
       "config": {
+        "binaryPath": "cursor-agent",
+        "apiEndpoint": "",
         "customModels": []
       }
     },
@@ -101,7 +122,8 @@
     },
     "claudeAgent": {
       "driver": "claudeAgent",
-      "enabled": true,
+      "enabled": false,
+      "usageAccess": "allowed",
       "config": {
         "binaryPath": "claude",
         "homePath": "",
@@ -112,13 +134,14 @@
     },
     "antigravity": {
       "driver": "antigravity",
-      "enabled": false,
+      "enabled": true,
+      "usageAccess": "allowed",
       "config": {
         "authMethod": "oauth-personal",
         "apiKey": "",
         "gcpProject": "",
         "gcpLocation": "",
-        "binaryPath": "",
+        "binaryPath": "agy",
         "customModels": []
       }
     },

@@ -44,6 +44,7 @@ in {
     ];
 
     programs = {
+      antigravity-cli.skills = cfg;
       codex.skills = cfg;
       claude-code.skills = cfg;
       opencode.skills = cfg;

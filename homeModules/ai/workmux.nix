@@ -7,7 +7,7 @@
 }: let
   cfg = config.modules.ai.workmux;
   workmux = inputs.workmux-skills;
-  agent = "claude";
+  agent = "agy";
   yaml = pkgs.formats.yaml {};
 in {
   options.modules.ai.workmux = {
@@ -56,6 +56,25 @@ in {
         waiting = "💬";
         done = "✅";
       };
+    };
+
+    modules.ai.antigravity.hooks.workmux-status = {
+      PreInvocation = [
+        {
+          type = "command";
+          command = "workmux register-agent >/dev/null 2>&1 || true; printf '{}\\n'";
+        }
+        {
+          type = "command";
+          command = "workmux set-window-status working >/dev/null 2>&1 || true; printf '{}\\n'";
+        }
+      ];
+      Stop = [
+        {
+          type = "command";
+          command = "workmux set-window-status done >/dev/null 2>&1 || true; printf '{}\\n'";
+        }
+      ];
     };
   };
 }

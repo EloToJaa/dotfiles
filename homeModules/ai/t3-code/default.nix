@@ -68,6 +68,26 @@ in {
       keybindings = lib.importJSON ./keybindings.json;
     };
 
+    # Drop the legacy `grok` provider instance replaced by `cursor` (Grok Build);
+    # Home Manager's `$dynamic * $static` merge preserves removed keys in live settings.json.
+    home.activation.t3codeRemoveLegacyGrok = lib.hm.dag.entryAfter ["t3codeSettingsActivation"] ''
+      settings=${lib.escapeShellArg settings_path}
+      if [ -f "$settings" ] && ${lib.getExe pkgs.jq} -e '.providerInstances | has("grok")' "$settings" >/dev/null 2>&1; then
+        if [[ -v DRY_RUN ]]; then
+          echo "Would remove legacy providerInstances.grok from $settings"
+        else
+          tmp=$(${lib.getExe' pkgs.coreutils "mktemp"} "$settings.XXXXXXXX")
+          ${lib.getExe' pkgs.coreutils "chmod"} 600 "$tmp"
+          if ${lib.getExe pkgs.jq} 'del(.providerInstances.grok)' "$settings" > "$tmp"; then
+            ${lib.getExe' pkgs.coreutils "mv"} -f "$tmp" "$settings"
+          else
+            ${lib.getExe' pkgs.coreutils "rm"} -f "$tmp"
+            echo "T3 Code: failed to remove legacy providerInstances.grok from $settings" >&2
+          fi
+        fi
+      fi
+    '';
+
     # Inject the CLIProxyAPI management key from clan vars so it stays out of the store
     home.activation.t3codeHubManagementKey = lib.hm.dag.entryAfter ["t3codeSettingsActivation"] ''
       key_file=${lib.escapeShellArg hub_key_path}

@@ -11,6 +11,7 @@
     };
   };
   imports = [
+    ./antigravity.nix
     ./crash.nix
     ./grafana.nix
     ./claude
