@@ -12,13 +12,12 @@
   };
   imports = [
     ./crash.nix
-    ./cursor.nix
     ./grafana.nix
     ./claude
     ./ollama.nix
     ./codex.nix
     ./grok-bot.nix
-    ./grok.nix
+    ./grok-build.nix
     ./hermes-desktop.nix
     ./mcp.nix
     ./memory.nix
