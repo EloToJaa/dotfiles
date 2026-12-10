@@ -57,9 +57,12 @@
   },
   "defaultRuntimeMode": "auto",
   "projectSettingsFolded": true,
+  "providerDisplayNamesMigrated": true,
+  "githubStarPromptDismissed": true,
   "idleCompaction": "onReturn",
   "snoozeLimitedThreads": true,
   "autoResumeLimitedThreads": true,
+  "linkedEnvironmentsEnabled": true,
   "sidebarAutoSettleKeepPullRequests": true,
   "backgroundActivity": {
     "schemaVersion": 1,
@@ -102,6 +105,8 @@
       "driver": "cursor",
       "enabled": true,
       "config": {
+        "binaryPath": "cursor-agent",
+        "apiEndpoint": "",
         "customModels": []
       }
     },
@@ -118,6 +123,7 @@
     "claudeAgent": {
       "driver": "claudeAgent",
       "enabled": false,
+      "usageAccess": "allowed",
       "config": {
         "binaryPath": "claude",
         "homePath": "",
@@ -129,6 +135,7 @@
     "antigravity": {
       "driver": "antigravity",
       "enabled": true,
+      "usageAccess": "allowed",
       "config": {
         "authMethod": "oauth-personal",
         "apiKey": "",
