@@ -52,8 +52,7 @@
       ollama.enable = lib.mkDefault true;
       hermes-desktop.enable = lib.mkDefault false;
       grok-bot.enable = lib.mkDefault true;
-      grok.enable = lib.mkDefault true;
-      cursor.enable = lib.mkDefault true;
+      grok-build.enable = lib.mkDefault true;
       t3-code = {
         enable = lib.mkDefault true;
         desktop.enable = lib.mkDefault true;

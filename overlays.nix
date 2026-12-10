@@ -67,6 +67,65 @@
             # openssl-sys builds against aws-lc's compat openssl.pc, which only the
             # llm-agents nixpkgs pin ships; use its (cached) build directly.
             inherit (inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system}) codex;
+            # Unified Grok Build 2.0 CLI replaces both legacy grok 1.x and cursor-agent.
+            # Remove once https://github.com/numtide/llm-agents.nix/pull/13351 lands.
+            grok =
+              if prev.lib.versionOlder prev.llm-agents.grok.version "2.0.0"
+              then let
+                version = "2.0.15";
+                platformMap = {
+                  x86_64-linux = {
+                    suffix = "linux-x86_64";
+                    hash = "sha256-IP/gzmdkLY4kCS7A5j164MMQjIqvgE+SkGamP1g8988=";
+                  };
+                  aarch64-linux = {
+                    suffix = "linux-aarch64";
+                    hash = "sha256-l6si1ET/OjDsesVN1RtS62r4vIZnkSLE1nC+SY79jrc=";
+                  };
+                  aarch64-darwin = {
+                    suffix = "macos-aarch64";
+                    hash = "sha256-B/mqC0BIwoh4iPVBm4CL18yBu2cjdyDzIIDKbtVu9BA=";
+                  };
+                };
+                platformInfo = platformMap.${prev.stdenv.hostPlatform.system};
+              in
+                prev.stdenv.mkDerivation {
+                  pname = "grok";
+                  inherit version;
+                  src = prev.fetchurl {
+                    url = "https://storage.googleapis.com/grok-build-public-artifacts/cli/unified/agent-host-${version}-${platformInfo.suffix}";
+                    inherit (platformInfo) hash;
+                  };
+                  dontUnpack = true;
+                  dontStrip = true;
+                  nativeBuildInputs = [prev.makeWrapper prev.installShellFiles];
+                  installPhase = ''
+                    runHook preInstall
+                    install -Dm755 $src $out/libexec/grok/grok
+                    install -d $out/bin
+                    for bin in grok agent cursor-agent gork; do
+                      makeWrapper $out/libexec/grok/grok "$out/libexec/grok/$bin-launcher" \
+                        --argv0 "$bin" \
+                        --set GROK_DISABLE_AUTOUPDATER 1
+                      ln -s "$out/libexec/grok/$bin-launcher" "$out/bin/$bin"
+                    done
+                    ${prev.lib.optionalString (prev.stdenv.buildPlatform.canExecute prev.stdenv.hostPlatform) ''
+                      HOME=$(mktemp -d)
+                      installShellCompletion --cmd grok \
+                        --bash <("$out/bin/grok" completions bash) \
+                        --fish <("$out/bin/grok" completions fish) \
+                        --zsh <("$out/bin/grok" completions zsh)
+                    ''}
+                    runHook postInstall
+                  '';
+                  meta =
+                    prev.llm-agents.grok.meta
+                    // {
+                      homepage = "https://grok.com/product/build";
+                      changelog = "https://grok.com/product/build/changelog";
+                    };
+                }
+              else prev.llm-agents.grok;
             # The web UI only enables T3 Connect when the Clerk JWT template is baked in
             # alongside the relay URL and publishable key, which the package leaves out.
             # OAuth sign-in returns through t3code:// links; declare the scheme so the
@@ -99,7 +158,7 @@
           in
             prev.llm-agents
             // {
-              inherit codex t3code;
+              inherit codex grok t3code;
               t3code-desktop = prev.llm-agents.t3code-desktop.override {inherit t3code;};
             };
 

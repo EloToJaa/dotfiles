@@ -40,8 +40,7 @@
       enable = lib.mkDefault true;
       pi.enable = lib.mkDefault false;
       codex.enable = lib.mkDefault false;
-      cursor.enable = lib.mkDefault false;
-      grok.enable = lib.mkDefault false;
+      grok-build.enable = lib.mkDefault false;
       claude.enable = lib.mkDefault true;
       memory.enable = lib.mkDefault true;
       grafana.enable = lib.mkDefault true;

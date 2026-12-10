@@ -82,20 +82,10 @@
     ]
   },
   "providerInstances": {
-    "grok": {
-      "driver": "grok",
-      "enabled": true,
-      "config": {
-        "binaryPath": "grok",
-        "customModels": []
-      }
-    },
     "cursor": {
       "driver": "cursor",
-      "enabled": false,
+      "enabled": true,
       "config": {
-        "binaryPath": "cursor-agent",
-        "apiEndpoint": "",
         "customModels": []
       }
     },
