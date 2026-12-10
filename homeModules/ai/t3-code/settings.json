@@ -13,12 +13,16 @@
       "model": "gpt-6-luna"
     },
     {
-      "provider": "claudeAgent",
-      "model": "claude-opus-5-5"
+      "provider": "antigravity",
+      "model": "gemini-4-neon"
     },
     {
-      "provider": "claudeAgent",
-      "model": "claude-sonnet-5-5"
+      "provider": "antigravity",
+      "model": "gemini-4-carbon"
+    },
+    {
+      "provider": "antigravity",
+      "model": "gemini-4-hydrogen"
     }
   ],
   "storageCleanup": {
@@ -31,13 +35,25 @@
   "worktreesDirectory": "~/.worktrees",
   "enableProviderUpdateChecks": false,
   "speechPostProcessingModelSelection": {
-    "instanceId": "claudeAgent",
-    "model": "claude-haiku-5-5"
+    "instanceId": "antigravity",
+    "model": "gemini-4-hydrogen",
+    "options": [
+      {
+        "id": "thought_level",
+        "value": "low"
+      }
+    ]
   },
   "defaultAutoPull": true,
   "defaultModelSelection": {
-    "instanceId": "claudeAgent",
-    "model": "claude-opus-5-5"
+    "instanceId": "antigravity",
+    "model": "gemini-4-neon",
+    "options": [
+      {
+        "id": "thought_level",
+        "value": "high"
+      }
+    ]
   },
   "defaultRuntimeMode": "auto",
   "projectSettingsFolded": true,
@@ -61,22 +77,22 @@
     "mode": "conventional_commits"
   },
   "sourceControlWriterModelSelection": {
-    "instanceId": "claudeAgent",
-    "model": "claude-sonnet-5-5",
+    "instanceId": "antigravity",
+    "model": "gemini-4-hydrogen",
     "options": [
       {
-        "id": "effort",
+        "id": "thought_level",
         "value": "low"
       }
     ]
   },
   "reviewGuidesEnabled": true,
   "reviewGuideModelSelection": {
-    "instanceId": "claudeAgent",
-    "model": "claude-sonnet-5-5",
+    "instanceId": "antigravity",
+    "model": "gemini-4-hydrogen",
     "options": [
       {
-        "id": "effort",
+        "id": "thought_level",
         "value": "low"
       }
     ]
@@ -101,7 +117,7 @@
     },
     "claudeAgent": {
       "driver": "claudeAgent",
-      "enabled": true,
+      "enabled": false,
       "config": {
         "binaryPath": "claude",
         "homePath": "",
@@ -112,13 +128,13 @@
     },
     "antigravity": {
       "driver": "antigravity",
-      "enabled": false,
+      "enabled": true,
       "config": {
         "authMethod": "oauth-personal",
         "apiKey": "",
         "gcpProject": "",
         "gcpLocation": "",
-        "binaryPath": "",
+        "binaryPath": "agy",
         "customModels": []
       }
     },

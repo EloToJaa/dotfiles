@@ -22,6 +22,11 @@
         // extra)
     ];
   };
+
+  antigravityHook = event: {
+    type = "command";
+    command = "${bin} --data-dir ${dataDir} hook --event ${event} --agent antigravity-cli";
+  };
 in {
   options.modules.ai.memory = {
     enable = lib.mkEnableOption "Enable ai-memory, long-term memory shared across agents and machines";
@@ -63,6 +68,24 @@ in {
         SubagentStart = [(claudeHook "subagent-start" {})];
         SubagentStop = [(claudeHook "subagent-stop" {})];
       };
+    };
+
+    modules.ai.antigravity.hooks.ai-memory = {
+      PreToolUse = [
+        {
+          matcher = "";
+          hooks = [(antigravityHook "pre-tool-use")];
+        }
+      ];
+      PostToolUse = [
+        {
+          matcher = "";
+          hooks = [(antigravityHook "post-tool-use")];
+        }
+      ];
+      SessionStart = [(antigravityHook "session-start")];
+      PreInvocation = [(antigravityHook "pre-invocation")];
+      Stop = [(antigravityHook "stop")];
     };
   };
 }

@@ -44,7 +44,8 @@
     };
     ai = {
       enable = lib.mkDefault true;
-      claude.enable = lib.mkDefault true;
+      antigravity.enable = lib.mkDefault true;
+      claude.enable = lib.mkDefault false;
       memory.enable = lib.mkDefault true;
       grafana.enable = lib.mkDefault true;
       truenas.enable = lib.mkDefault true;
