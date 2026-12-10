@@ -8,6 +8,7 @@
   cfg = config.modules.ai.t3-code;
   t3codePackages = pkgs.unstable.llm-agents;
   settings_path = "${config.home.homeDirectory}/.t3/userdata/settings.json";
+  managed_antigravity_dir = "${config.home.homeDirectory}/.t3/tools/antigravity-acp";
   hub_url = "https://hub.server.elotoja.com";
   hub_source = "cliproxy-hub.server.elotoja.com";
   hub_key_path = osConfig.clan.core.vars.generators.t3code-hub.files.management-key.path;
@@ -87,6 +88,24 @@ in {
         fi
       fi
     '';
+
+    # Remove any T3-downloaded Antigravity runtime now that `agy` is provided on PATH;
+    # T3 locks its version directories read-only (0500) and blocks UI removal while binaryPath is set.
+    home.activation.t3codeRemoveManagedAntigravity = lib.mkIf config.modules.ai.antigravity.enable (
+      lib.hm.dag.entryAfter ["t3codeSettingsActivation"] ''
+        managed_dir=${lib.escapeShellArg managed_antigravity_dir}
+        if [ -e "$managed_dir" ] || [ -L "$managed_dir" ]; then
+          if [[ -v DRY_RUN ]]; then
+            echo "Would remove T3-managed Antigravity runtime at $managed_dir"
+          else
+            if [ -d "$managed_dir" ] && [ ! -L "$managed_dir" ]; then
+              ${lib.getExe' pkgs.coreutils "chmod"} -R u+w "$managed_dir"
+            fi
+            ${lib.getExe' pkgs.coreutils "rm"} -rf "$managed_dir"
+          fi
+        fi
+      ''
+    );
 
     # Inject the CLIProxyAPI management key from clan vars so it stays out of the store
     home.activation.t3codeHubManagementKey = lib.hm.dag.entryAfter ["t3codeSettingsActivation"] ''
