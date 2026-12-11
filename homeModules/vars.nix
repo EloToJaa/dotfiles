@@ -9,7 +9,6 @@
   group = username;
   hm = config.home-manager.users.${username};
   hub_clients = lib.any (harness: hm.modules.ai.${harness}.enable) [
-    "antigravity"
     "codex"
     "claude"
     "grok-build"
