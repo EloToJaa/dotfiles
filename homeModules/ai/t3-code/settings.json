@@ -18,11 +18,11 @@
     },
     {
       "provider": "antigravity",
-      "model": "gemini-4-carbon"
+      "model": "claude-opus-5-5"
     },
     {
       "provider": "antigravity",
-      "model": "gemini-4-hydrogen"
+      "model": "claude-sonnet-5-5"
     }
   ],
   "storageCleanup": {
