@@ -35,14 +35,8 @@
   "worktreesDirectory": "~/.worktrees",
   "enableProviderUpdateChecks": false,
   "speechPostProcessingModelSelection": {
-    "instanceId": "antigravity",
-    "model": "gemini-4-hydrogen",
-    "options": [
-      {
-        "id": "thought_level",
-        "value": "low"
-      }
-    ]
+    "instanceId": "hub",
+    "model": "grok-4.20-0309-non-reasoning"
   },
   "defaultAutoPull": true,
   "defaultModelSelection": {
@@ -74,20 +68,18 @@
   "backgroundActivityProfile": "performance",
   "defaultThreadEnvMode": "worktree",
   "addProjectBaseDirectory": "~/code",
+  "textGenerationModelSelection": {
+    "instanceId": "hub",
+    "model": "grok-4.20-0309-non-reasoning"
+  },
   "branchNamingMode": "semantic",
   "removeAgentCreditsOnMerge": true,
   "sourceControlWritingStyle": {
     "mode": "conventional_commits"
   },
   "sourceControlWriterModelSelection": {
-    "instanceId": "antigravity",
-    "model": "gemini-4-hydrogen",
-    "options": [
-      {
-        "id": "thought_level",
-        "value": "low"
-      }
-    ]
+    "instanceId": "hub",
+    "model": "grok-4.20-0309-non-reasoning"
   },
   "reviewGuidesEnabled": true,
   "reviewGuideModelSelection": {
