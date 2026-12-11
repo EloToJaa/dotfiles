@@ -29,7 +29,7 @@ Verified empirically against the packaged binaries (`antigravity-cli` 1.5.27 and
 
 ### Recommendation
 
-Keep `agy` and T3 Code's `antigravity` provider on native `oauth-personal` (which is explicitly permitted by Google's policy and preserves Claude models, thinking levels, and quota indicators). Reserve CLIProxyAPI hub routing for harnesses that consume standard OpenAI/Anthropic/Gemini API endpoints cleanly without triggering Antigravity OAuth proxy bans. If centralized logging or shared credentials for Gemini models in `agy` are ever needed in the future, use a paid Gemini Developer API / Vertex AI key behind the hub rather than `--antigravity-login`.
+Keep `agy` and T3 Code's `antigravity` provider on native `oauth-personal` (which is explicitly permitted by Google's policy and preserves Claude models, thinking levels, and quota indicators), and keep `antigravity` excluded from `hub_clients` in `homeModules/vars.nix`. To use multiple Google AI Pro/Ultra subscriptions without CLIProxyAPI, add additional `"driver": "antigravity"` entries under `providerInstances` in T3 Code — each instance gets its own isolated app-data directory and OAuth session while running the official `agy acp` binary directly against Google. Reserve CLIProxyAPI hub routing for harnesses that consume standard OpenAI/Anthropic/Gemini API endpoints cleanly without triggering Antigravity OAuth proxy bans. If centralized logging or shared credentials for Gemini models in `agy` are ever needed in the future, use a paid Gemini Developer API / Vertex AI key behind the hub rather than `--antigravity-login`.
 
 ### Sources
 
