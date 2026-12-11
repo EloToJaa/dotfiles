@@ -14,7 +14,7 @@ in {
         poweralertd
         xdg-utils
 
-        delfin # jellyfin client (Fisch fork, pkgs/delfin)
+        jellyfin-desktop
       ])
       ++ (with pkgs.unstable; [
         # google-chrome

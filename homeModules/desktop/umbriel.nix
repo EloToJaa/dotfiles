@@ -133,7 +133,7 @@
     "Mod+s" = spawn ["spotify"];
     "Mod+Return" = once (spawn ["ghostty" "+new-window"]);
     "Mod+Shift+n" = spawn ["gnome-text-editor"];
-    "Mod+w" = spawn ["delfin"];
+    "Mod+w" = spawn ["jellyfin-desktop"];
     "Mod+o" = spawn ["screenshot-ocr"];
     "Mod+Shift+o" = spawn ["qr-capture"];
   };
@@ -315,14 +315,14 @@
     "^com.obsproject.Studio$" = "4";
     "^(com.t3tools.T3Code|t3code)$" = "4";
     "^grok-bot$" = "4";
-    "^cafe.avery.Delfin$" = "2";
+    "^org.jellyfin.JellyfinDesktop$" = "2";
   };
   # Opened maximized to the edges.
   maximizedApps = [
     "^zen-beta$"
     "^com.mitchellh.ghostty$"
     "^mpv$"
-    "^cafe.avery.Delfin$"
+    "^org.jellyfin.JellyfinDesktop$"
     "^spotify$"
     "^com.jeffser.Nocturne$"
     "^vesktop$"
