@@ -12,15 +12,30 @@
   # clan vars generator at runtime and writes ~/.grok/auth.json (the format the
   # CLIProxyAPI docs describe), so it stays out of the store
   write_auth = pkgs.writeShellScript "grok-write-auth" ''
-    key="$(cat ${hub.apiKeyFile})"
-    auth="''${GROK_HOME:-$HOME/.grok}/auth.json"
-    mkdir -p "$(dirname "$auth")"
-    (
-      umask 077
-      printf '{"xai::api_key":{"key":"%s","auth_mode":"api_key","create_time":"%s","user_id":"","email":null,"coding_data_retention_opt_out":true}}\n' \
-        "$key" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$auth.tmp"
-      mv "$auth.tmp" "$auth"
-    )
+    set -euo pipefail
+    jq=${lib.getExe pkgs.jq}
+    key="$(${lib.getExe' pkgs.coreutils "cat"} ${lib.escapeShellArg (toString hub.apiKeyFile)})"
+    dir="''${GROK_HOME:-$HOME/.grok}"
+    auth="$dir/auth.json"
+    current=""
+    if [ -f "$auth" ]; then
+      current="$("$jq" -r '.["xai::api_key"].key // empty' "$auth" 2>/dev/null || true)"
+    fi
+    if [ "$current" != "$key" ]; then
+      ${lib.getExe' pkgs.coreutils "mkdir"} -p "$dir"
+      (
+        umask 077
+        tmp="$(${lib.getExe' pkgs.coreutils "mktemp"} "$dir/auth.json.XXXXXX")"
+        trap '${lib.getExe' pkgs.coreutils "rm"} -f "$tmp"' EXIT
+        "$jq" -nc \
+          --arg key "$key" \
+          --arg created "$(${lib.getExe' pkgs.coreutils "date"} -u +%Y-%m-%dT%H:%M:%SZ)" \
+          '{"xai::api_key":{key:$key,auth_mode:"api_key",create_time:$created,user_id:"",email:null,coding_data_retention_opt_out:true}}' \
+          > "$tmp"
+        ${lib.getExe' pkgs.coreutils "mv"} -f "$tmp" "$auth"
+        trap - EXIT
+      )
+    fi
     printf '%s' "$key"
   '';
   package = pkgs.symlinkJoin {
@@ -62,7 +77,11 @@ in {
         # models are fetched from the hub's /v1/models, none are listed here
         ".grok/config.toml".source = toml.generate "grok-config.toml" (
           {
-            features.remote_fetch = true;
+            features = {
+              remote_fetch = true;
+              telemetry = false;
+            };
+            diagnostics.error_reporting = false;
             endpoints = {
               models_base_url = hub_url;
               models_list_url = "${hub_url}/models";
