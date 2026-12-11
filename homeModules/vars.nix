@@ -8,6 +8,13 @@
   owner = username;
   group = username;
   hm = config.home-manager.users.${username};
+  hub_clients = lib.any (harness: hm.modules.ai.${harness}.enable) [
+    "antigravity"
+    "codex"
+    "claude"
+    "grok-build"
+    "t3-code"
+  ];
   ntfyClient = (pkgs.formats.yaml {}).generate "ntfy-client.yml" {
     "default-host" = ntfy;
     "default-user" = username;
@@ -66,14 +73,35 @@ in {
       };
       files.session = {inherit owner group;};
     };
-    anthropic = lib.mkIf (hm.modules.ai.claude.enable || hm.modules.ai.grok-build.enable || hm.modules.ai.t3-code.enable) {
+    # api-key authenticates harnesses against the hub, management-key is read by T3 Code;
+    # derived generators deploy them as the server's secrets and the user's key files
+    cliproxyapi = lib.mkIf (hub_clients || config.modules.homelab.cliproxyapi.enable) {
       share = true;
-      prompts.auth-token = {
-        description = "ANTHROPIC_AUTH_TOKEN for Claude Code";
-        type = "hidden";
-        persist = true;
+      files = {
+        api-key.deploy = false;
+        management-key.deploy = false;
       };
-      files.auth-token = {inherit owner group;};
+      runtimeInputs = [pkgs.pwgen];
+      script = ''
+        pwgen -s 64 1 > "$out/api-key"
+        pwgen -s 64 1 > "$out/management-key"
+      '';
+    };
+    cliproxyapi-client = lib.mkIf hub_clients {
+      share = true;
+      dependencies = ["cliproxyapi"];
+      files.api-key = {inherit owner group;};
+      script = ''
+        cp "$in/cliproxyapi/api-key" "$out/api-key"
+      '';
+    };
+    cliproxyapi-management = lib.mkIf hm.modules.ai.t3-code.enable {
+      share = true;
+      dependencies = ["cliproxyapi"];
+      files.management-key = {inherit owner group;};
+      script = ''
+        cp "$in/cliproxyapi/management-key" "$out/management-key"
+      '';
     };
     # bearer token shared by the ai-memory server and every client; derived
     # generators deploy it as the server env file and the user's token file
@@ -139,15 +167,6 @@ in {
           printf 'UNIFI_NETWORK_PASSWORD=%s\n' "$(cat "$in/unifi-mcp/password")"
         } > "$out/settings.env"
       '';
-    };
-    t3code-hub = lib.mkIf hm.modules.ai.t3-code.enable {
-      share = true;
-      prompts.management-key = {
-        description = "CLIProxyAPI management key (clan vars get server cliproxyapi/management-key)";
-        type = "hidden";
-        persist = true;
-      };
-      files.management-key = {inherit owner group;};
     };
     ntfy-sh = lib.mkIf hm.modules.desktop.notifications.enable {
       share = true;

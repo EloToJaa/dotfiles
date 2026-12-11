@@ -1,19 +1,18 @@
 {
   config,
-  osConfig,
   lib,
   pkgs,
   ...
 }: let
   cfg = config.modules.ai.grok-build;
-  token_path = osConfig.clan.core.vars.generators.anthropic.files.auth-token.path;
-  hub_url = "https://hub.server.elotoja.com/v1";
+  inherit (config.modules.ai) hub;
+  hub_url = "${hub.url}/v1";
   toml = pkgs.formats.toml {};
-  # the hub's API key is a secret: the wrapper reads it from the shared `anthropic`
+  # the hub's API key is a secret: the wrapper reads it from the shared `cliproxyapi-client`
   # clan vars generator at runtime and writes ~/.grok/auth.json (the format the
   # CLIProxyAPI docs describe), so it stays out of the store
   write_auth = pkgs.writeShellScript "grok-write-auth" ''
-    key="$(cat ${token_path})"
+    key="$(cat ${hub.apiKeyFile})"
     auth="''${GROK_HOME:-$HOME/.grok}/auth.json"
     mkdir -p "$(dirname "$auth")"
     (

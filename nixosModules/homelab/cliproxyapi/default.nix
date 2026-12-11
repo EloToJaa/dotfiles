@@ -20,7 +20,7 @@
       conditions = ["[STATUS] < 400"];
     };
   };
-  secrets = config.clan.core.vars.generators.cliproxyapi;
+  secrets = config.clan.core.vars.generators.cliproxyapi-server;
 in {
   imports = [./service.nix];
 
@@ -96,7 +96,9 @@ in {
         };
       };
 
-      clan.core.vars.generators.cliproxyapi = {
+      clan.core.vars.generators.cliproxyapi-server = {
+        share = true;
+        dependencies = ["cliproxyapi"];
         files = {
           api-key = {
             owner = cfg.name;
@@ -107,11 +109,9 @@ in {
             group = cfg.name;
           };
         };
-        runtimeInputs = [pkgs.pwgen];
         script = ''
-          mkdir -p "$out"
-          pwgen -s 64 1 > "$out/api-key"
-          pwgen -s 64 1 > "$out/management-key"
+          cp "$in/cliproxyapi/api-key" "$out/api-key"
+          cp "$in/cliproxyapi/management-key" "$out/management-key"
         '';
       };
 

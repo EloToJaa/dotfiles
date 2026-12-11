@@ -1,12 +1,11 @@
 {
   config,
-  osConfig,
   lib,
   pkgs,
   ...
 }: let
   cfg = config.modules.ai.claude;
-  token_path = osConfig.clan.core.vars.generators.anthropic.files.auth-token.path;
+  inherit (config.modules.ai) hub;
 in {
   options.modules.ai.claude = {
     enable = lib.mkEnableOption "Enable Claude Code module";
@@ -27,15 +26,15 @@ in {
         postBuild = ''
           wrapProgram $out/bin/claude \
             --set CLAUDE_CODE_NATIVE_CURSOR 1 \
-            --run 'export ANTHROPIC_AUTH_TOKEN="$(cat ${token_path})"'
+            --run 'export ANTHROPIC_AUTH_TOKEN="$(cat ${hub.apiKeyFile})"'
         '';
       };
       context = ../AGENTS.md;
       settings = {
         # ANTHROPIC_AUTH_TOKEN is a secret: the claude wrapper reads it from the
-        # `anthropic` clan vars generator at runtime so it stays out of the store
+        # `cliproxyapi-client` clan vars generator at runtime so it stays out of the store
         env = {
-          ANTHROPIC_BASE_URL = "https://hub.server.elotoja.com";
+          ANTHROPIC_BASE_URL = hub.url;
           CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1";
           API_TIMEOUT_MS = "600000";
           BASH_DEFAULT_TIMEOUT_MS = "600000";
