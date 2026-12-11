@@ -12,24 +12,31 @@
   settings_path = "${userdata_dir}/settings.json";
   secrets_stamp_path = "${userdata_dir}/.nix-secrets.sha256";
   managed_antigravity_dir = "${config.home.homeDirectory}/.t3/tools/antigravity-acp";
-  hub_url = "https://hub.server.elotoja.com";
-  hub_source = "cliproxy-hub.server.elotoja.com";
-  hub_key_path = osConfig.clan.core.vars.generators.t3code-hub.files.management-key.path;
-  hub_api_key_path = osConfig.clan.core.vars.generators.anthropic.files.auth-token.path;
+  inherit (config.modules) ai;
+  inherit (ai) hub;
+  hub_source = "cliproxy-${lib.removePrefix "https://" hub.url}";
+  provider_enabled = {
+    antigravity = ai.antigravity.enable;
+    cursor = ai.grok-build.enable;
+    claudeAgent = ai.claude.enable;
+    codex = ai.codex.enable;
+  };
+  hub_key_path = osConfig.clan.core.vars.generators.cliproxyapi-management.files.management-key.path;
   static_settings = jsonFormat.generate "t3code-user-settings.json" (
     lib.recursiveUpdate (lib.importJSON ./settings.json) {
       # secrets are injected out-of-store by t3codeSettings below
       usageLimitSources.${hub_source} = {
         kind = "cliproxy";
-        url = hub_url;
+        url = hub.url;
         enabled = true;
       };
       textGenerators.hub = {
         kind = "openaiCompatible";
         label = "Hub";
-        baseUrl = "${hub_url}/v1";
+        baseUrl = "${hub.url}/v1";
         enabled = true;
       };
+      providerInstances = lib.mapAttrs (_: enabled: {inherit enabled;}) provider_enabled;
     }
   );
   service_args =
@@ -103,7 +110,7 @@ in {
         stamp=${lib.escapeShellArg secrets_stamp_path}
         static_file=${lib.escapeShellArg (toString static_settings)}
         hub_key_file=${lib.escapeShellArg hub_key_path}
-        hub_api_key_file=${lib.escapeShellArg hub_api_key_path}
+        hub_api_key_file=${lib.escapeShellArg hub.apiKeyFile}
         hub_source=${lib.escapeShellArg hub_source}
         redacted='••••••'
 
