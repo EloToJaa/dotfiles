@@ -139,7 +139,16 @@
     },
     "codex": {
       "driver": "codex",
-      "enabled": false
+      "enabled": false,
+      "usageAccess": "allowed",
+      "config": {
+        "setupMode": "existing",
+        "binaryPath": "codex",
+        "homePath": "",
+        "shadowHomePath": "",
+        "launchArgs": "",
+        "customModels": []
+      }
     }
   }
 }
