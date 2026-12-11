@@ -31,6 +31,9 @@ in {
       };
       context = ./AGENTS.md;
       settings = {
+        model = "gpt-6-sol";
+        model_reasoning_effort = "medium";
+        approvals_reviewer = "auto_review";
         model_provider = "cliproxyapi";
         model_providers.cliproxyapi = {
           name = "Hub";
@@ -40,7 +43,34 @@ in {
           requires_openai_auth = false;
           supports_websockets = true;
         };
+
         analytics.enabled = false;
+
+        features = {
+          memories = true;
+          prevent_idle_sleep = true;
+        };
+
+        projects."${config.home.homeDirectory}/code/dotfiles".trust_level = "trusted";
+
+        memories = {
+          use_memories = true;
+          generate_memories = true;
+        };
+
+        tui = {
+          vim_mode_default = true;
+          notifications = true;
+          status_line = [
+            "model-with-reasoning"
+            "current-dir"
+            "git-branch"
+            "pull-request-number"
+            "context-used"
+            "total-output-tokens"
+          ];
+          status_line_use_colors = true;
+        };
       };
     };
   };
