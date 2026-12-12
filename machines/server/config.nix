@@ -22,7 +22,7 @@
       auth.enable = true;
     };
     cliproxyapi.enable = true;
-    fileflows.enable = true;
+    fileflows.enable = false;
     forgejo.auth.enable = true;
     gatus = {
       enable = true;
