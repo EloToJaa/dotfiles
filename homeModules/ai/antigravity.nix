@@ -7,6 +7,12 @@
   cfg = config.modules.ai.antigravity;
   jsonFormat = pkgs.formats.json {};
   unwrapped = pkgs.llm-agents.antigravity-cli;
+  mcp_allow = map (name: "mcp(${name}/*)") (
+    lib.attrNames (
+      lib.filterAttrs (_: server: lib.hm.mcp.resolveEnabled server != false)
+      config.programs.antigravity-cli.mcpServers
+    )
+  );
   # agy's Linux sandbox (sbox) pivot_roots into an FHS-style rootfs without /nix/store,
   # so re-execing /proc/self/exe fails with ENOENT on the NixOS PT_INTERP and PATH tools fail.
   # Launching through the dynamic loader makes sbox's selfexec bind-mount the loader and /nix/store read-only.
@@ -50,6 +56,7 @@ in {
       inherit package;
       mutableSettings = true;
       context.AGENTS = ./AGENTS.md;
+      permissions.allow = lib.mkIf (mcp_allow != []) mcp_allow;
       settings = {
         agentMode = "auto";
         altScreenMode = "always";
