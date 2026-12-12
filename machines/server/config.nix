@@ -1,4 +1,4 @@
-{
+{config, ...}: {
   imports = [
     ./../../nixosModules/server.nix
   ];
@@ -78,6 +78,21 @@
     jellyfin = {
       enable = true;
       auth.enable = true;
+      rffmpeg = {
+        enable = true;
+        hosts = [
+          {
+            name = "worker";
+            host = config.modules.homelab.hosts.worker;
+            weight = 2;
+          }
+          {
+            name = "server";
+            host = "localhost";
+            weight = 1;
+          }
+        ];
+      };
     };
     seerr.enable = true;
     karakeep = {

@@ -24,6 +24,11 @@ in {
       default = true;
       description = "Load the selected GPU driver in the initrd.";
     };
+    intel.legacy = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Use legacy Gen 8-11 Intel compute drivers instead of Gen 12+ oneVPL and compute runtimes.";
+    };
     nvidia.open = lib.mkOption {
       type = lib.types.bool;
       default = true;
