@@ -168,6 +168,9 @@ in {
         };
       };
 
+      # Blocky binds *:53, which collides with Podman's aardvark-dns on 10.88.0.1:53.
+      virtualisation.podman.defaultNetwork.settings.dns_enabled = false;
+
       networking.firewall = {
         allowedTCPPorts = [
           53

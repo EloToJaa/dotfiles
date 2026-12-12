@@ -70,10 +70,12 @@ in {
           "${cfg.tempDir}:/temp"
           "${cfg.mediaDir}:${cfg.mediaDir}:rslave"
         ];
-        extraOptions = lib.optionals config.modules.shared.graphics.enable [
-          "--device=/dev/dri:/dev/dri"
-          "--group-add=${toString config.ids.gids.render}"
-        ];
+        extraOptions =
+          lib.optional config.modules.homelab.blocky.enable "--dns=10.88.0.1"
+          ++ lib.optionals config.modules.shared.graphics.enable [
+            "--device=/dev/dri:/dev/dri"
+            "--group-add=${toString config.ids.gids.render}"
+          ];
       };
 
       systemd.services.${cfg.name} = {
