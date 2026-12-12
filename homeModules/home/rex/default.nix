@@ -62,19 +62,22 @@ in {
       [neorex]
       ++ lib.optionals cfg.client.enable [rexRunePackage];
 
-    # Merged into the live file so the client can keep writing its own state (sessions, window size)
+    # Seed missing defaults into the live file so UI edits and client state persist across activations
     home.activation.rexRuneWorkspace = lib.mkIf cfg.client.enable (lib.hm.dag.entryAfter ["writeBoundary"] ''
       workspace=${lib.escapeShellArg workspace_path}
       if [[ -v DRY_RUN ]]; then
-        echo "Would merge the Rex Rune settings into $workspace"
+        echo "Would seed missing Rex Rune defaults into $workspace"
       else
         ${lib.getExe' pkgs.coreutils "mkdir"} -p "$(${lib.getExe' pkgs.coreutils "dirname"} "$workspace")"
-        tmp=$(${lib.getExe' pkgs.coreutils "mktemp"} "$workspace.XXXXXXXX")
-        if ${lib.getExe pkgs.jq} -s '.[0] * .[1]' <([ -s "$workspace" ] && ${lib.getExe' pkgs.coreutils "cat"} "$workspace" || echo '{}') ${./rex-rune.json} > "$tmp"; then
-          ${lib.getExe' pkgs.coreutils "mv"} -f "$tmp" "$workspace"
-        else
-          ${lib.getExe' pkgs.coreutils "rm"} -f "$tmp"
-          echo "Rex Rune: failed to merge settings into $workspace" >&2
+        merge_expr='(if (.[0] | has("font_size")) and (.[0] | has("font_size_unit") | not) then .[1] | del(.font_size_unit) else .[1] end) + .[0]'
+        if ! ([ -s "$workspace" ] && ${lib.getExe pkgs.jq} -e -s ".[0] == ($merge_expr)" "$workspace" ${./rex-rune.json} >/dev/null 2>&1); then
+          tmp=$(${lib.getExe' pkgs.coreutils "mktemp"} "$workspace.XXXXXXXX")
+          if ${lib.getExe pkgs.jq} -s "$merge_expr" <([ -s "$workspace" ] && ${lib.getExe' pkgs.coreutils "cat"} "$workspace" || echo '{}') ${./rex-rune.json} > "$tmp"; then
+            ${lib.getExe' pkgs.coreutils "mv"} -f "$tmp" "$workspace"
+          else
+            ${lib.getExe' pkgs.coreutils "rm"} -f "$tmp"
+            echo "Rex Rune: failed to seed defaults into $workspace" >&2
+          fi
         fi
       fi
     '');

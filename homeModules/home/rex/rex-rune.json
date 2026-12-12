@@ -31,7 +31,8 @@
   "pane_density": "comfortable",
   "pane_header": "auto",
   "pane_padding": 8.0,
-  "font_size": 12.0,
+  "font_size": 9.0,
+  "font_size_unit": "pt",
   "terminal": {
     "font": {
       "style": "regular",
@@ -69,9 +70,7 @@
   },
   "downloads": {},
   "agent_session_naming": true,
-  "chrome_theme": "midnight",
-  "terminal_theme": "follow_server",
-  "terminal_theme_chosen": false,
-  "terminal_theme_declared": false,
+  "chrome_theme": "catppuccin_mocha",
+  "terminal_theme": "follow_chrome",
   "generated_titles": false
 }
