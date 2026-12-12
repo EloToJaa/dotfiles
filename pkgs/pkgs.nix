@@ -13,6 +13,7 @@
   cleanuparr = pkgs.callPackage ./cleanuparr {};
   computer-use-linux = pkgs.unstable.callPackage ./computer-use-linux {};
   energa-my-meter = pkgs.unstable.callPackage ./energa-my-meter {};
+  rffmpeg = pkgs.callPackage ./rffmpeg {};
   smart-splits-backend-tmux = pkgs.unstable.callPackage ./smart-splits-backend-tmux {};
   stack-in-card = pkgs.callPackage ./stack-in-card {};
   streamystats = pkgs.callPackage ./streamystats {};

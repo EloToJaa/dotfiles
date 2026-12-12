@@ -4,12 +4,16 @@
   modules.homelab = {
     alloy.enable = true;
     harmonia.enable = true;
+    jellyfin.rffmpeg.runner.enable = true;
     nixbot.enable = true;
     t3-code.enable = true;
     nginx.enable = true;
   };
 
-  modules.shared.nfs.enable = false;
+  modules.shared.nfs = {
+    enable = true;
+    shares = ["Media"];
+  };
 
   services.nixbot.evalMaxMemorySize = 8 * 1024;
 
