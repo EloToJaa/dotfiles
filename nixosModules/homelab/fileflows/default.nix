@@ -15,7 +15,8 @@
     gatus = {
       name = "FileFlows";
       group = "media";
-      path = "/index.html";
+      # FileFlows' built-in liveness endpoint (returns "I'm listening").
+      path = "/frasier";
     };
     forwardAuth = {};
   };
