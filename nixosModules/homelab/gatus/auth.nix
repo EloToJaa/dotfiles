@@ -42,9 +42,13 @@ in {
       systemd.services.gatus = {
         after = ["authelia-main.service"];
         wants = ["authelia-main.service"];
-        serviceConfig.EnvironmentFile = [
-          config.clan.core.vars.generators."${cfg.name}-oidc-env".files.env.path
-        ];
+        serviceConfig = {
+          EnvironmentFile = [
+            config.clan.core.vars.generators."${cfg.name}-oidc-env".files.env.path
+          ];
+          # Authelia is Type=simple, so OIDC discovery can 502 briefly on simultaneous restarts.
+          RestartSec = 3;
+        };
       };
     }
   ]);
