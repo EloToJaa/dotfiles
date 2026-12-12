@@ -7,13 +7,13 @@
 buildHomeAssistantComponent (finalAttrs: {
   owner = "AlexxIT";
   domain = "webrtc";
-  version = "3.7.0";
+  version = "3.7.1";
 
   src = fetchFromGitHub {
     owner = finalAttrs.owner;
     repo = "WebRTC";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-pGRteQFXlx0sSozp4YccrBEs2+/R2zmMzRKAo1ZmJdQ=";
+    hash = "sha256-O7bRCfRq8ox3qEOOcgE+1+oeo7N7T72VndzYgxgKVBU=";
   };
 
   postPatch = ''
