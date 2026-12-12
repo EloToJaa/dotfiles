@@ -71,6 +71,6 @@
   "downloads": {},
   "agent_session_naming": true,
   "chrome_theme": "catppuccin_mocha",
-  "terminal_theme": "follow_chrome",
+  "terminal_theme": "follow_server",
   "generated_titles": false
 }
