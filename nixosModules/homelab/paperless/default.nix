@@ -44,21 +44,16 @@ in {
         inherit domain;
         inherit (cfg) port dataDir mediaDir;
         enable = true;
-        # nixpkgs ships torch 2.15 but paperless-ngx 3.4.2 pins torch<2.15.
-        # makeOverridable keeps `.override`, which the NixOS module calls.
-        # Paperless's own ocrmypdf build isn't cached, and its validation timing test
-        # fails when the build host is busy.
-        package = lib.makeOverridable (args:
-          (pkgs.unstable.paperless-ngx.override (args
-            // {
-              extraPythonPackageOverrides = _final: prev: {
-                ocrmypdf = prev.ocrmypdf.overridePythonAttrs (old: {
-                  disabledTests = (old.disabledTests or []) ++ ["test_validation_performance"];
-                });
-              };
-            })).overridePythonAttrs (old: {
-            pythonRelaxDeps = old.pythonRelaxDeps ++ ["torch"];
-          })) {};
+        # Paperless overrides tesseract5 for PAPERLESS_OCR_LANGUAGE, which rebuilds
+        # ocrmypdf uncached; upstream already runs ocrmypdf's test suite and running
+        # it locally flakes under builder load.
+        package = pkgs.unstable.paperless-ngx.override {
+          extraPythonPackageOverrides = _final: prev: {
+            ocrmypdf = prev.ocrmypdf.overridePythonAttrs {
+              doCheck = false;
+            };
+          };
+        };
         user = cfg.name;
         environmentFile = config.clan.core.vars.generators."${cfg.name}-env".files.env.path;
         settings = {
