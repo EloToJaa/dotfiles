@@ -85,6 +85,7 @@ in {
     ./blocky
     ./cleanuparr
     ./cliproxyapi
+    ./fileflows
     ./forgejo
     ./gatus
     ./glance

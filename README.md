@@ -32,6 +32,7 @@ Homelab services, also shown on the [Glance dashboard](https://home.server.eloto
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/unifi.svg" width="20" height="20">              | [UniFi](https://unifi.elotoja.com)                      | infrastructure | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bazarr.svg" width="20" height="20">             | [Bazarr](https://bazarr.server.elotoja.com)             | media          | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/cleanuparr.png" width="20" height="20">         | [Cleanuparr](https://cleanuparr.server.elotoja.com)     | media          | `server` |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/fileflows.svg" width="20" height="20">          | [FileFlows](https://fileflows.server.elotoja.com)       | media          | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jellyfin.svg" width="20" height="20">           | [Jellyfin](https://watch.server.elotoja.com)            | media          | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prowlarr.svg" width="20" height="20">           | [Prowlarr](https://prowlarr.server.elotoja.com)         | media          | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/qbittorrent.svg" width="20" height="20">        | [qBittorrent](https://qbit.server.elotoja.com)          | media          | `server` |
