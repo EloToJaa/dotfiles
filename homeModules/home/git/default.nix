@@ -3,8 +3,10 @@
   config,
   lib,
   settings,
+  osConfig,
   ...
 }: let
+  signing_key = osConfig.clan.core.vars.generators.ssh-user.files.id_ed25519_github.path or "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
   inherit (settings) git catppuccin;
   shellAliases = {
     g = "git";
@@ -61,7 +63,7 @@ in {
         signing = {
           signByDefault = true;
           format = "ssh";
-          key = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
+          key = signing_key;
         };
       };
 

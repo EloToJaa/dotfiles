@@ -3,8 +3,10 @@
   lib,
   config,
   settings,
+  osConfig,
   ...
 }: let
+  signing_key = osConfig.clan.core.vars.generators.ssh-user.files.id_ed25519_github.path or "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
   inherit (settings) git;
   shellAliases = {
     jl = "jj log";
@@ -38,7 +40,7 @@ in {
         signing = {
           behavior = "drop"; # sign on push instead of every snapshot
           backend = "ssh";
-          key = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
+          key = signing_key;
         };
         git.sign-on-push = true;
       };
