@@ -7,6 +7,7 @@ in {
     graphics = {
       vendor = "intel";
       earlyBoot = false;
+      intel.legacy = true;
     };
   };
   imports = [

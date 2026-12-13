@@ -7,6 +7,7 @@
 }: let
   inherit (config.modules) homelab;
   cfg = config.modules.homelab.jellyfin;
+  rffmpegEnabled = cfg.enable && cfg.rffmpeg.enable;
   service = outputs.lib.homelab.mkHomelabService {
     inherit lib config;
     name = "jellyfin";
@@ -18,8 +19,25 @@
       group = "media";
       path = "/health";
     };
-    umaskUnits = ["jellyfin"];
+    umaskUnits = lib.optionals (!rffmpegEnabled) ["jellyfin"];
   };
+  jellyfinPackage =
+    if rffmpegEnabled
+    then
+      pkgs.symlinkJoin {
+        name = "jellyfin-rffmpeg-${pkgs.unstable.jellyfin.version}";
+        paths = [pkgs.unstable.jellyfin];
+        postBuild = ''
+          rm "$out/bin/jellyfin"
+          substitute "${pkgs.unstable.jellyfin}/bin/jellyfin" "$out/bin/jellyfin" \
+            --replace-fail \
+              "--ffmpeg=${lib.getExe' pkgs.unstable.jellyfin-ffmpeg "ffmpeg"}" \
+              "--ffmpeg=${lib.getExe' pkgs.rffmpeg "ffmpeg"}"
+          chmod +x "$out/bin/jellyfin"
+        '';
+        meta.mainProgram = "jellyfin";
+      }
+    else pkgs.unstable.jellyfin;
 in {
   options.modules.homelab.jellyfin =
     service.options
@@ -32,6 +50,10 @@ in {
         type = lib.types.str;
         default = homelab.groups.media;
       };
+      cacheDir = lib.mkOption {
+        type = lib.types.path;
+        default = "/var/cache/${cfg.name}";
+      };
       logDir = lib.mkOption {
         type = lib.types.path;
         default = "${homelab.logDir}${cfg.name}";
@@ -39,20 +61,28 @@ in {
     };
   imports = [
     ./auth.nix
+    ./rffmpeg.nix
   ];
   config = lib.mkMerge [
     service.config
     (lib.mkIf cfg.enable {
       services.jellyfin = {
         enable = true;
-        package = pkgs.unstable.jellyfin;
+        package = jellyfinPackage;
         user = cfg.name;
-        inherit (cfg) group dataDir logDir openFirewall;
+        inherit (cfg) group dataDir cacheDir logDir openFirewall;
       };
-      systemd.tmpfiles.rules = [
-        "d ${cfg.dataDir} 750 ${cfg.name} ${cfg.group} - -"
-        "d ${cfg.logDir} 750 ${cfg.name} ${cfg.group} - -"
-      ];
+      systemd.tmpfiles.settings.jellyfinDirs = {
+        "${cfg.dataDir}"."d".mode = lib.mkForce (
+          if rffmpegEnabled
+          then "2750"
+          else "0750"
+        );
+        "${cfg.logDir}"."d".mode = lib.mkForce "0750";
+      };
+      systemd.services.jellyfin.environment = lib.mkIf (config.modules.shared.graphics.vendor == "intel") {
+        LIBVA_DRIVER_NAME = "iHD";
+      };
       clan.core.state.jellyfin = {
         folders = [
           cfg.dataDir
@@ -82,6 +112,7 @@ in {
         isSystemUser = true;
         description = cfg.name;
         inherit (cfg) group;
+        extraGroups = ["video" "render"];
       };
     })
   ];
