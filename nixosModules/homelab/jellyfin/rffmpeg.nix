@@ -327,6 +327,15 @@ in {
         ];
       };
 
+      # rpc.mountd exits on first activation if /var/lib/nfs/etab does not exist yet
+      # because nfs-mountd starts before nfs-server runs exportfs -r.
+      systemd.services.nfs-mountd = lib.mkIf (nfsClients != []) {
+        preStart = lib.mkAfter ''
+          touch /var/lib/nfs/etab
+        '';
+        wantedBy = ["multi-user.target"];
+      };
+
       networking.firewall.extraInputRules = lib.mkIf (nfsClients != []) (
         lib.concatMapStringsSep "\n" (client: "ip saddr ${client} tcp dport 2049 accept") nfsClients
       );
