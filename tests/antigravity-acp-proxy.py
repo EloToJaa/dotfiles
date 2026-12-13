@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+sys.dont_write_bytecode = True
+
 REPO = Path(__file__).resolve().parents[1]
 PROXY_PATH = REPO / "homeModules/ai/antigravity-acp-proxy.py"
 
