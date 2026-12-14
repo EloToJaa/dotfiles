@@ -35,7 +35,7 @@
       omnissa-horizon.enable = lib.mkDefault true;
       piper-tts.enable = lib.mkDefault true;
       prismlauncher.enable = lib.mkDefault true;
-      remmina.enable = lib.mkDefault true;
+      remmina.enable = lib.mkDefault false;
       spotify.enable = lib.mkDefault true;
       voxtype.enable = lib.mkDefault true;
       winboat.enable = lib.mkDefault true;
