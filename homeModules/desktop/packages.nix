@@ -32,7 +32,6 @@ in {
         # opencloud-desktop
         # zoom-us
         # upscayl
-        teams-for-linux
 
         nocturne # navidrome client
         # newsflash # rss reader
