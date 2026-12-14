@@ -34,7 +34,7 @@ in {
         # upscayl
         teams-for-linux
 
-        nocturne # navidrome client
+        # nocturne # navidrome client
         # newsflash # rss reader
         # zenity # gnome dialog
         # vaults # store sensitive files
