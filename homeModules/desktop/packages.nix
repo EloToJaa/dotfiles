@@ -33,7 +33,7 @@ in {
         # zoom-us
         # upscayl
 
-        nocturne # navidrome client
+        # nocturne # navidrome client
         # newsflash # rss reader
         # zenity # gnome dialog
         # vaults # store sensitive files
