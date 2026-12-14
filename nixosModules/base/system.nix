@@ -11,6 +11,14 @@
   # the machine serving the cache doesn't need to substitute from itself
   useHarmonia = !config.modules.homelab.harmonia.enable;
 in {
+  # clan-core and srvos add htop to systemPackages
+  options.environment.systemPackages = lib.mkOption {
+    apply = packages:
+      if cfg.enable
+      then builtins.filter (p: lib.getName p != "htop") packages
+      else packages;
+  };
+
   config = lib.mkIf cfg.enable {
     nixpkgs.flake.source = lib.mkForce inputs.nixpkgs-unstable.outPath;
     nix = {
