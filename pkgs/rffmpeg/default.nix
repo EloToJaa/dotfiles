@@ -12,7 +12,7 @@
 in
   stdenvNoCC.mkDerivation {
     pname = "rffmpeg";
-    version = "0-unstable-2025-11-03";
+    version = "1-unstable-2025-11-03";
 
     src = fetchFromGitHub {
       owner = "joshuaboniface";
