@@ -215,7 +215,7 @@
       flake = false;
     };
     agent-browser-skills = {
-      url = "github:vercel-labs/agent-browser/v0.45.0";
+      url = "github:vercel-labs/agent-browser/v0.45.1";
       flake = false;
     };
     mattpocock-skills = {
