@@ -22,7 +22,6 @@
       pkgs.dnsutils
       pkgs.gitMinimal
       pkgs.jq
-      pkgs.tmux
     ];
   };
 
