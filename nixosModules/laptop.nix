@@ -54,6 +54,7 @@
   };
 
   powerManagement.cpuFreqGovernor = "performance";
+  nix.daemonCPUSchedPolicy = "idle";
 
   boot = {
     kernelModules = ["acpi_call"];

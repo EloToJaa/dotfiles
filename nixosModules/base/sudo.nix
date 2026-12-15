@@ -14,8 +14,9 @@ in {
     security.sudo = {
       enable = true;
       execWheelOnly = true;
-      wheelNeedsPassword = lib.mkForce true;
+      wheelNeedsPassword = true;
       extraConfig = ''
+        Defaults lecture = never
         Defaults pwfeedback
         # Reuse authentication across Clan's separate SSH commands.
         Defaults:${config.settings.username} timestamp_type=global,timestamp_timeout=60

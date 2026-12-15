@@ -4,6 +4,7 @@
   };
 
   powerManagement.cpuFreqGovernor = "performance";
+  nix.daemonCPUSchedPolicy = "idle";
 
   imports = [
     ./default.nix

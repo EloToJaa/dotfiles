@@ -1,7 +1,7 @@
 # worker and hbox provisioning
 
 Both machines follow server's `configuration.nix` → `config.nix` structure and
-import `nixosModules/server.nix` alongside srvos. This enables the repository's
+import `nixosModules/server.nix`. This enables the repository's
 base user/home-manager setup, password-authenticated sudo, Tailscale, Podman,
 NFS automounts, graphics support and homelab groups. Both use the server
 home-manager profile. SSH remains key-only. Networking uses networkd and public

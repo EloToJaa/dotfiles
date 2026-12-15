@@ -20,7 +20,6 @@ in {
   programs.craftapps.enable = true; # links /usr/share/fonts for the artcraft apps' text tools
   imports = [
     inputs.craftapps.nixosModules.default
-    inputs.srvos.nixosModules.desktop
     ./vm.nix
     ./../../nixosModules/desktop.nix
     ../../homeModules/vars.nix
