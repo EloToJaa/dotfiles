@@ -23,7 +23,6 @@ in {
     };
     shared.graphics.enable = lib.mkForce false;
   };
-  srvos.boot.consoles = lib.mkForce [];
 
   # WSL shares the Windows host's network and has no real NICs to manage.
   networking = {

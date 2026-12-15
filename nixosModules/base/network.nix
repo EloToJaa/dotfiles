@@ -62,7 +62,10 @@ in {
         dns = "systemd-resolved";
         settings.connectivity.uri = "http://nmcheck.gnome.org/check_network_status.txt";
       };
-      firewall.enable = lib.mkDefault true;
+      firewall = {
+        enable = lib.mkDefault true;
+        logRefusedConnections = lib.mkDefault false;
+      };
       nameservers = dns;
     };
     services.resolved = {
@@ -91,7 +94,14 @@ in {
       "networkmanager"
     ];
 
-    # Workaround https://github.com/NixOS/nixpkgs/issues/180175
-    systemd.services.NetworkManager-wait-online.enable = lib.mkIf config.networking.networkmanager.enable false;
+    systemd = {
+      network.wait-online.enable = false;
+      services = {
+        # Workaround https://github.com/NixOS/nixpkgs/issues/180175
+        NetworkManager-wait-online.enable = lib.mkIf config.networking.networkmanager.enable false;
+        systemd-networkd.stopIfChanged = false;
+        systemd-resolved.stopIfChanged = false;
+      };
+    };
   };
 }

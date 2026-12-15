@@ -54,6 +54,8 @@ in {
       };
     };
 
+    services.userborn.enable = lib.mkIf (!(lib.any (u: u.subUidRanges != [] || u.autoSubUidGidRange) (lib.attrValues config.users.users))) (lib.mkDefault true);
+
     users = {
       mutableUsers = false;
       users.${username} = {

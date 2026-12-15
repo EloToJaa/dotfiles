@@ -1,8 +1,4 @@
-{
-  config,
-  inputs,
-  ...
-}: let
+{config, ...}: let
   inherit (config.settings) username;
 in {
   _module.args.host = "laptop";
@@ -18,7 +14,6 @@ in {
     graphics.vendor = "amd";
   };
   imports = [
-    inputs.srvos.nixosModules.desktop
     ./../../nixosModules/laptop.nix
     ../../homeModules/vars.nix
     {

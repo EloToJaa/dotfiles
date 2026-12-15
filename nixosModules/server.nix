@@ -1,6 +1,6 @@
 {
-  inputs,
   lib,
+  pkgs,
   ...
 }: {
   networking = {
@@ -11,11 +11,56 @@
 
   powerManagement.cpuFreqGovernor = "performance";
   imports = [
-    inputs.srvos.nixosModules.server
     ./default.nix
   ];
 
-  srvos.boot.consoles = ["tty0"]; # no serial ports; srvos default spawns a failing serial-getty@ttyS0
+  environment = {
+    variables.BROWSER = "echo";
+    ldso32 = null;
+    systemPackages = map lib.lowPrio [
+      pkgs.curl
+      pkgs.dnsutils
+      pkgs.gitMinimal
+      pkgs.jq
+      pkgs.tmux
+    ];
+  };
+
+  documentation = {
+    enable = lib.mkDefault false;
+    doc.enable = lib.mkDefault false;
+    info.enable = lib.mkDefault false;
+    man.enable = lib.mkDefault false;
+    nixos.enable = lib.mkDefault false;
+  };
+
+  fonts.fontconfig.enable = lib.mkDefault false;
+  programs.command-not-found.enable = lib.mkDefault false;
+
+  xdg = {
+    autostart.enable = lib.mkDefault false;
+    icons.enable = lib.mkDefault false;
+    menus.enable = lib.mkDefault false;
+    mime.enable = lib.mkDefault false;
+    sounds.enable = lib.mkDefault false;
+  };
+
+  services.resolved.settings.Resolve.LLMNR = lib.mkDefault "false";
+
+  systemd = {
+    enableEmergencyMode = false;
+    sleep.settings.Sleep = {
+      AllowSuspend = "no";
+      AllowHibernation = "no";
+    };
+    settings.Manager = {
+      RuntimeWatchdogSec = lib.mkDefault "15s";
+      RebootWatchdogSec = lib.mkDefault "30s";
+      KExecWatchdogSec = lib.mkDefault "1m";
+    };
+  };
+
+  virtualisation.vmVariant.virtualisation.graphics = lib.mkDefault false;
 
   modules = {
     base = {

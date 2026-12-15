@@ -61,7 +61,14 @@ in {
     #   '';
     # };
 
-    programs.ssh.package = pkgs.unstable.openssh;
+    programs.ssh = {
+      package = pkgs.unstable.openssh;
+      knownHosts = {
+        "github.com".publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+        "gitlab.com".publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf";
+        "git.sr.ht".publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMZvRd4EtM7R+IHVMWmDkVU3VLQTSwQDSAvW0t2Tkj60";
+      };
+    };
     services.openssh = {
       enable = true;
       ports = [cfg.port];
@@ -77,7 +84,11 @@ in {
         AllowUsers = null;
         KbdInteractiveAuthentication = false;
         PermitRootLogin = "no";
+        StreamLocalBindUnlink = true;
+        UseDns = false;
+        X11Forwarding = false;
       };
+      authorizedKeysFiles = lib.mkIf (!config.services.forgejo.enable) (lib.mkForce ["/etc/ssh/authorized_keys.d/%u"]);
     };
     users.users.${username}.openssh.authorizedKeys.keys = [
       ssh.keys.user
