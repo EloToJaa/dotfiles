@@ -30,8 +30,7 @@ case "${1:---terminal}" in
   ;;
 --desktop)
   selected="$(select_project_noctalia)" || exit 0
-  [ -n "$selected" ] || exit 0
-  exec ghostty +new-window -e sesh connect "$selected"
+  connect_selected_project "$selected"
   ;;
 -h | --help)
   printf 'Usage: sessionizer [--terminal|--desktop]\n'

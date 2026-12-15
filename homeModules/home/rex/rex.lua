@@ -116,6 +116,21 @@ rex.action({
   end,
 })
 
+rex.action({
+  name = "run_detached",
+  title = "Run command in the background",
+  args = { command = "array" },
+  run = function(_, args)
+    local _, err = rex.session.new_block({
+      flavor = terminal .. ".shell",
+      options = { command = args.command },
+    })
+    if err ~= nil then
+      error(err, 0)
+    end
+  end,
+})
+
 local directions = { h = "left", j = "down", k = "up", l = "right" }
 for key, direction in pairs(directions) do
   rex.bind("ctrl+" .. key, "smart_focus", { direction = direction, key = "ctrl+" .. key })

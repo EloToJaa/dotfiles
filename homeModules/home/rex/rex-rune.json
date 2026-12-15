@@ -15,6 +15,7 @@
     {
       "label": "server",
       "endpoint": "ssh://elotoja@server.eagle-perch.ts.net",
+      "remote_control": true,
       "collapsed": false
     }
   ],

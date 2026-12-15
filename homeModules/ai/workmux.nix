@@ -17,6 +17,13 @@ in {
     home.packages = with pkgs; [
       llm-agents.workmux
     ];
+    home.sessionVariables.WORKMUX_BACKEND = lib.mkIf config.modules.home.rex.enable "rex";
+    modules.home.rex.extraConfig = lib.mkIf config.modules.home.rex.enable ''
+      rex.bind("ctrl+a>a", "popup", { command = { "workmux", "dashboard" } })
+      rex.bind("ctrl+a>b", "run_detached", { command = { "workmux", "sidebar" } })
+      rex.bind("ctrl+a>shift+l", "run_detached", { command = { "workmux", "last-done" } })
+      rex.bind("ctrl+a>tab", "run_detached", { command = { "workmux", "last-agent" } })
+    '';
     programs.zsh.zsh-abbr.abbreviations = {
       wm = "workmux";
     };

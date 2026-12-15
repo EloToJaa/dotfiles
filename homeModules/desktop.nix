@@ -149,6 +149,7 @@
       fzf.enable = lib.mkDefault true;
       git.enable = lib.mkDefault true;
       index.enable = lib.mkDefault true;
+      sesh.enable = lib.mkDefault true;
       shell.enable = lib.mkDefault true;
       tldr.enable = lib.mkDefault true;
     };
