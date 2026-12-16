@@ -23,13 +23,13 @@ in
   buildHomeAssistantComponent (finalAttrs: {
     owner = "Tasshack";
     domain = "dreame_vacuum";
-    version = "2.0.3";
+    version = "2.0.4";
 
     src = fetchFromGitHub {
       owner = finalAttrs.owner;
       repo = "dreame-vacuum";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-CAx0vhpFybmXGERGBTGIBjzByPsX2b6WQgPBlCmpYys=";
+      hash = "sha256-OgXq687Z41XWlc/qaJRxkInWVbDrLu5J8ldbs1F9pis=";
     };
 
     dependencies =
