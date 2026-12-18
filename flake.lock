@@ -1656,16 +1656,16 @@
     "workmux-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797284550,
-        "narHash": "sha256-KnnFBRCutrfG2n+mq1WzDviPrxJu7rGxQ2fox/M+z7k=",
+        "lastModified": 1797546128,
+        "narHash": "sha256-CQJBfjm257YZHrYnQ3apR4/pnMqJDW+rNEWtJWsGPb4=",
         "owner": "raine",
         "repo": "workmux",
-        "rev": "093666d9b658a82c9674b723c01410e084d617a6",
+        "rev": "9176eef43d1d60e4c351cf44bc160d0aa7b8af59",
         "type": "github"
       },
       "original": {
         "owner": "raine",
-        "ref": "v0.1.288",
+        "ref": "v0.1.289",
         "repo": "workmux",
         "type": "github"
       }
