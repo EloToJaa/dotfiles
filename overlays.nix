@@ -8,6 +8,10 @@
     };
 
   modifiedPackages = final: prev: {
+    # 26.05's cloud-hypervisor 53.1 is marked insecure (GHSA-v7p5-939x-236r),
+    # and the libvirtd module pulls it into virtchd.service unconditionally.
+    cloud-hypervisor = final.unstable.cloud-hypervisor;
+
     # The 26.05 backport of deno 2.9.8 (NixOS/nixpkgs#580339) builds rusty-v8 150 with
     # the release's older gn, which rejects V8's build files, so Hydra has no cached deno.
     deno = final.unstable.deno;
