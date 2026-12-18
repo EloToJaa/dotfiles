@@ -22,7 +22,6 @@ in {
           focusMainView = "5";
         };
         git = {
-          log.order = "default";
           parseEmoji = true;
           overrideGpg = true;
           diffRenderers = [
