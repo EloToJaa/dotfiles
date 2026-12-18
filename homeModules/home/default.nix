@@ -21,6 +21,7 @@
     ./nerdfonts.nix # fonts
     ./nix.nix # nix
     ./packages.nix # other packages
+    ./sesh.nix
     ./shell.nix # shell programs
     ./tldr.nix # tldr
     ./variables.nix # environment variables
