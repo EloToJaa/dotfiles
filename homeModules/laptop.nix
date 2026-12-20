@@ -41,7 +41,12 @@
       grafana.enable = lib.mkDefault true;
       truenas.enable = lib.mkDefault true;
       unifi.enable = lib.mkDefault true;
-      t3-code.enable = lib.mkDefault true;
+      grok-bot.enable = lib.mkDefault true;
+      grok-build.enable = lib.mkDefault true;
+      t3-code = {
+        enable = lib.mkDefault true;
+        desktop.enable = lib.mkDefault true;
+      };
       workmux.enable = lib.mkDefault true;
       crash.enable = lib.mkDefault true;
     };
@@ -109,6 +114,7 @@
       rex = {
         enable = lib.mkDefault true;
         server.enable = lib.mkDefault true;
+        client.enable = lib.mkDefault true;
       };
       yazi.enable = lib.mkDefault true;
       zsh = {
