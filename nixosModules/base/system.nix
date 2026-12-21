@@ -41,7 +41,7 @@ in {
             "https://yazi.cachix.org"
             "https://cache.numtide.com"
           ]
-          ++ lib.optional useHarmonia "https://cache.worker.elotoja.com";
+          ++ lib.optional useHarmonia "https://cache.worker.elotoja.com?priority=10";
         trusted-public-keys =
           [
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="

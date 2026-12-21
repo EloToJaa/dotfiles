@@ -34,7 +34,10 @@ in {
       services.harmonia.cache = {
         enable = true;
         signKeyPaths = [signingKey.secret-key.path];
-        settings.bind = "127.0.0.1:${toString cfg.port}";
+        settings = {
+          bind = "127.0.0.1:${toString cfg.port}";
+          priority = 10;
+        };
       };
 
       # harmonia queries the store through the nix daemon
