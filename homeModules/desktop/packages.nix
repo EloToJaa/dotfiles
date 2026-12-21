@@ -13,11 +13,13 @@ in {
         playerctl # controller for media players
         poweralertd
         xdg-utils
-
-        jellyfin-desktop
       ])
       ++ (with pkgs.unstable; [
         # google-chrome
+        # 26.05's 2.0.0 registers nativeshell on web.userScripts instead of
+        # web.profile.userScripts, dropping NativeShell/mpv across the startup
+        # qrc:// -> server navigation on Qt 6.11 (jellyfin/jellyfin-desktop#1236).
+        jellyfin-desktop
         mpv # video player
         pavucontrol # pulseaudio volume controle (GUI)
         qalculate-gtk # calculator
