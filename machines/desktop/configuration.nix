@@ -6,21 +6,28 @@
   inherit (config.settings) username;
 in {
   _module.args.host = "desktop";
-  modules.shared = {
-    btrfs = {
-      scrub.enable = true;
-      snapshots = {
-        enable = true;
-        subvolumes.home = "/home";
+  modules = {
+    shared = {
+      btrfs = {
+        scrub.enable = true;
+        snapshots = {
+          enable = true;
+          subvolumes.home = "/home";
+        };
       };
+      cpu.vendor = "amd";
+      graphics.vendor = "amd";
     };
-    cpu.vendor = "amd";
-    graphics.vendor = "amd";
+    vms = {
+      enable = true;
+      arch.enable = true;
+      nixos.enable = true;
+      win11.enable = true;
+    };
   };
   programs.craftapps.enable = true; # links /usr/share/fonts for the artcraft apps' text tools
   imports = [
     inputs.craftapps.nixosModules.default
-    ./vm.nix
     ./../../nixosModules/desktop.nix
     ../../homeModules/vars.nix
     {
