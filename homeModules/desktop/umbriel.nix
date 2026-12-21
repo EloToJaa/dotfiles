@@ -7,7 +7,6 @@
 }: let
   inherit (settings) keyboardLayout discord;
   cfg = config.modules.desktop.umbriel;
-  umbriel = config.programs.umbriel.package;
 
   screenshot_dir = "${config.home.homeDirectory}/Pictures/Screenshots";
 
@@ -28,22 +27,6 @@
     inherit action;
     cooldown_ms = 150;
   };
-
-  # The packaged config spells letter keys in uppercase ("Mod+Q"). Umbriel only
-  # overrides an included bind with the exact same spelling, and reports "Mod+q"
-  # as a duplicate that makes the config invalid, so match its case.
-  normalizeKey = key: let
-    parts = lib.splitString "+" key;
-    keysym = lib.last parts;
-  in
-    lib.concatStringsSep "+" (lib.init parts
-      ++ [
-        (
-          if lib.stringLength keysym == 1
-          then lib.toUpper keysym
-          else keysym
-        )
-      ]);
 
   # Noctalia has no scrolling capture, so the Alt variants capture a whole
   # output picked on screen. The target goes after the options.
@@ -77,6 +60,7 @@
 
   # Noctalia has no process list, workspace rename or color picker.
   shellBinds = {
+    "Mod" = noctalia ["panel-toggle" "launcher"];
     "Mod+Shift+Slash" = "cheatsheet-toggle";
     "Mod+Shift+d" = noctalia ["settings-toggle"];
     "Mod+Escape" = noctalia ["panel-toggle" "session"];
@@ -354,10 +338,7 @@ in {
 
     programs.umbriel = {
       enable = true;
-      # A user config replaces the packaged one, so include it to keep the default keybinds
-      # (including the Noctalia launcher and media keys) and the Noctalia window and layer rules.
       settings = {
-        include.files = ["${umbriel}/share/umbriel/config.toml"];
         # Written by the Save button of the noctalia-monitors plugin; ignored while missing.
         include.optional.files = ["~/.config/umbriel/monitors.toml"];
 
@@ -397,18 +378,16 @@ in {
 
         general.show_cheatsheet = false;
 
-        # The packaged config opens the overview from the top-left corner; turn it off.
-        hot_corners.top_left.enabled = false;
-
         layout = {
-          # Pinned so every workspace scrolls, whatever the packaged default becomes.
           mode = "scrolling";
           gap = 2;
+          scrolling.default_extent_fraction = 0.5;
         };
         appearance = {
           prefer_no_csd = true;
           border_width = 1;
           corner_radius = 8;
+          blur.radius = 3;
         };
 
         environment = {
@@ -421,13 +400,59 @@ in {
           GTK_USE_PORTAL = "1";
         };
 
-        # Keys set here override the packaged binds of the same name; the rest stay as defaults.
-        keybinds =
-          lib.mapAttrs' (key: lib.nameValuePair (normalizeKey key))
-          (shellBinds // appBinds // windowBinds // navigationBinds // workspaceBinds);
+        keybinds = shellBinds // appBinds // windowBinds // navigationBinds // workspaceBinds;
 
         window_rule =
-          lib.mapAttrsToList (app_id: workspace: {
+          [
+            {
+              blur = true;
+            }
+            {
+              match.app_id = "^dev.noctalia.Noctalia$";
+              default_floating = true;
+              default_floating_size_px = {
+                width = 1020;
+                height = 900;
+              };
+            }
+            {
+              match.app_id = "^dev.noctalia.UmbrielSharePicker$";
+              default_floating = true;
+              default_floating_size_px = {
+                width = 800;
+                height = 600;
+              };
+            }
+            {
+              match.app_id = "^dev.noctalia.UmbrielShortcuts$";
+              default_floating = true;
+              default_floating_size_px = {
+                width = 940;
+                height = 640;
+              };
+            }
+            {
+              match.title = "^(Picture-in-Picture|Picture in picture)$";
+              default_floating = true;
+              default_maximize = false;
+              default_position = {
+                x = 20;
+                y = 20;
+                anchor = "bottom_right";
+              };
+            }
+            {
+              match.title = "^notificationtoasts_.+_desktop";
+              default_position = {
+                x = 0;
+                y = 0;
+                anchor = "bottom_right";
+              };
+              default_focused = false;
+              default_pinned = true;
+            }
+          ]
+          ++ lib.mapAttrsToList (app_id: workspace: {
             match.app_id = app_id;
             default_workspace = workspace;
           })
@@ -451,6 +476,19 @@ in {
               };
             }
           ];
+
+        layer_rule = [
+          {
+            match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$";
+            blur = true;
+            blur_ignore_alpha = 0.4;
+            blur_popups = true;
+          }
+          {
+            match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$";
+            blur_optimized = false;
+          }
+        ];
       };
     };
   };
