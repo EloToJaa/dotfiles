@@ -1,26 +1,25 @@
-{inputs, ...}: let
-  inherit (inputs.nixvirt) lib;
-  pool_path = "/mnt/data/vms/vm";
+{
+  lib,
+  config,
+  inputs,
+  ...
+}: let
+  vms = config.modules.vms;
+  cfg = vms.vm;
+  nixvirtLib = inputs.nixvirt.lib;
+  pool_path = "${vms.storageDir}/vm";
 in {
-  imports = [inputs.nixvirt.nixosModules.default];
+  options.modules.vms.vm = {
+    enable = lib.mkEnableOption "NixOS desktop VM";
+  };
 
-  systemd.tmpfiles.rules = ["d ${pool_path} 0755 root root -"];
+  config = lib.mkIf (vms.enable && cfg.enable) {
+    systemd.tmpfiles.rules = ["d ${pool_path} 0755 root root -"];
 
-  virtualisation.libvirt = {
-    enable = true;
-    connections."qemu:///system" = {
-      networks = [
-        {
-          definition = lib.network.writeXML (lib.network.templates.bridge {
-            uuid = "0fc50787-76f2-406c-841d-768199da1d76";
-            subnet_byte = 122;
-          });
-          active = true;
-        }
-      ];
+    virtualisation.libvirt.connections."qemu:///system" = {
       pools = [
         {
-          definition = lib.pool.writeXML {
+          definition = nixvirtLib.pool.writeXML {
             name = "vm";
             uuid = "6b7a7929-45d4-41cb-ae75-fa2d83f23018";
             type = "dir";
@@ -29,7 +28,7 @@ in {
           active = true;
           volumes = [
             {
-              definition = lib.volume.writeXML {
+              definition = nixvirtLib.volume.writeXML {
                 name = "vm.qcow2";
                 capacity = {
                   count = 64;
@@ -43,7 +42,7 @@ in {
       ];
       domains = [
         {
-          definition = lib.domain.writeXML (lib.domain.templates.linux {
+          definition = nixvirtLib.domain.writeXML (nixvirtLib.domain.templates.linux {
             name = "vm";
             uuid = "833e2c68-59b8-4078-9a6e-6f00959c9b6d";
             vcpu.count = 4;

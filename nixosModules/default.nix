@@ -11,5 +11,6 @@
     ./core
     ./shared
     ./homelab
+    ./vms
   ];
 }
