@@ -140,7 +140,7 @@
       enable = true;
       auth.enable = true;
     };
-    rustdesk.enable = true;
+    rustdesk.enable = false;
     sonarr = {
       enable = true;
       auth.enable = true;
