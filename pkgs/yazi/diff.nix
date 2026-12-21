@@ -5,13 +5,13 @@
 }:
 stdenv.mkDerivation {
   pname = "yaziPlugins-diff";
-  version = "0-unstable-2026-12-16";
+  version = "0-unstable-2026-12-19";
 
   src = fetchFromGitHub {
     owner = "yazi-rs";
     repo = "plugins";
-    rev = "8fcb469cf3caba1d992a6e60567b8e36b5e7f31b";
-    hash = "sha256-fn2QNleFEGxQVQTvFxX7ks6MQ9B5IFKP9/ULEfZK/hc=";
+    rev = "67cefda7b8084fccc4ae13a1c0dc8c797aecfd94";
+    hash = "sha256-WYRPfkh0KQJ8Syew2OgF5nJtFs2Fa3jtXimrtcK6MjE=";
   };
 
   buildPhase = ''
