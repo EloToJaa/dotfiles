@@ -9,7 +9,7 @@
 # go-mockery 3.8.0 cannot read Go 1.27 export data; sesh targets Go 1.26
 buildGo126Module (finalAttrs: {
   pname = "sesh";
-  version = "2.37.0";
+  version = "2.38.0";
   __structuredAttrs = true;
 
   nativeBuildInputs = [
@@ -21,7 +21,7 @@ buildGo126Module (finalAttrs: {
     owner = "joshmedeski";
     repo = "sesh";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-9nG2/pYILDYhN4Fuu0gifHsNi4xqM1jqc97U9erSYBs=";
+    hash = "sha256-mcZzY8fTAAZvb7v3Z6Qj5gmK5KLWLZfykTp1tM/KEMg=";
   };
 
   overrideModAttrs = _: {
