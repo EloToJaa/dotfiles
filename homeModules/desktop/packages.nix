@@ -29,7 +29,7 @@ in {
         # libreoffice
         obs-studio
         rqbit # qbittorrent
-        rustdesk-flutter
+        # rustdesk-flutter
         # mqtt-explorer
         # opencloud-desktop
         # zoom-us
