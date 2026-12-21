@@ -20,7 +20,9 @@ in {
     };
     vms = {
       enable = true;
-      vm.enable = true;
+      arch.enable = true;
+      nixos.enable = true;
+      win11.enable = true;
     };
   };
   programs.craftapps.enable = true; # links /usr/share/fonts for the artcraft apps' text tools

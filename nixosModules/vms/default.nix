@@ -9,7 +9,9 @@
 in {
   imports = [
     inputs.nixvirt.nixosModules.default
-    ./vm.nix
+    ./arch.nix
+    ./nixos.nix
+    ./win11.nix
   ];
 
   options.modules.vms = {
@@ -19,9 +21,16 @@ in {
       default = "/mnt/data/vms";
       description = "Base directory for VM storage pools";
     };
+    isoDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/mnt/data/iso";
+      description = "Directory for ISO images";
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    systemd.tmpfiles.rules = ["d ${cfg.isoDir} 0755 - - -"];
+
     virtualisation.libvirt = {
       enable = true;
       connections."qemu:///system" = {
@@ -34,7 +43,17 @@ in {
             active = true;
           }
         ];
-        pools = [];
+        pools = [
+          {
+            definition = nixvirtLib.pool.writeXML {
+              name = "iso";
+              uuid = "26897d83-dcae-4525-82b6-8ece9f9d60d1";
+              type = "dir";
+              target.path = cfg.isoDir;
+            };
+            active = true;
+          }
+        ];
         domains = [];
       };
     };
