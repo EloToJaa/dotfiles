@@ -12,10 +12,6 @@
     # and the libvirtd module pulls it into virtchd.service unconditionally.
     cloud-hypervisor = final.unstable.cloud-hypervisor;
 
-    # The 26.05 backport of deno 2.9.8 (NixOS/nixpkgs#580339) builds rusty-v8 150 with
-    # the release's older gn, which rejects V8's build files, so Hydra has no cached deno.
-    deno = final.unstable.deno;
-
     jellyfin-web = prev.unstable.jellyfin-web.overrideAttrs {
       installPhase = ''
         runHook preInstall
@@ -39,13 +35,6 @@
       inherit (final.stdenv.hostPlatform) system;
       config = {
         allowUnfree = true;
-        problems.handlers = {
-          # gtk2 is marked broken pending removal; omnissa-horizon-client still needs it.
-          "gtk+".broken = "warn";
-          # flask-wtf 1.3.0 was mistakenly marked broken for wtforms < 3.3.0 in unstable
-          # (reverted in NixOS/nixpkgs@e97134b5f1); pgadmin4 depends on it.
-          flask-wtf.broken = "warn";
-        };
       };
       overlays = [
         inputs.llm-agents.overlays.shared-nixpkgs
@@ -61,16 +50,7 @@
             };
           });
 
-          # cargoSetupHook now forces system libraries
-          # (AWS_LC_SYS_USE_SYSTEM), so these packages need them in buildInputs.
-          # https://github.com/NixOS/nixpkgs/issues/570938
-          rqbit = prev.rqbit.overrideAttrs (old: {
-            buildInputs = (old.buildInputs or []) ++ [prev.aws-lc];
-          });
           llm-agents = let
-            # openssl-sys builds against aws-lc's compat openssl.pc, which only the
-            # llm-agents nixpkgs pin ships; use its (cached) build directly.
-            inherit (inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system}) codex;
             # Unified Grok Build 2.0 CLI replaces both legacy grok 1.x and cursor-agent.
             # Remove once https://github.com/numtide/llm-agents.nix/pull/13351 lands.
             grok =
@@ -162,12 +142,9 @@
           in
             prev.llm-agents
             // {
-              inherit codex grok t3code;
+              inherit grok t3code;
               t3code-desktop = prev.llm-agents.t3code-desktop.override {inherit t3code;};
             };
-
-          # With structured attrs, sphinx-hook's "$sphinxBuilders" only expands the first
-          # array element, so the man builder never runs. Pass the builders as a string.
         })
       ];
     };
