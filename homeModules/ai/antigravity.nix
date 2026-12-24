@@ -29,7 +29,7 @@
         esac
       done
       if [ "\$use_proxy" -eq 1 ]; then
-        exec ${lib.getExe pkgs.python3} ${./antigravity-acp-proxy.py} ${acp_allow_args} -- "$interp" --library-path "$lib_dir:/nix/store" ${unwrapped}/bin/agy "\$@"
+        exec ${lib.getExe pkgs.python3} ${./antigravity-acp-proxy.py} ${acp_allow_args} -- "$interp" --library-path "$lib_dir:/nix/store" "$agy_bin" "\$@"
       fi
     fi
   '';
@@ -44,10 +44,15 @@
     nativeBuildInputs = [pkgs.patchelf];
     postBuild = ''
             rm "$out/bin/agy"
-            interp="$(patchelf --print-interpreter ${unwrapped}/bin/agy)"
+            agy_bin="${unwrapped}/bin/agy"
+            if [ -e "${unwrapped}/bin/.agy-wrapped" ]; then
+              agy_bin="${unwrapped}/bin/.agy-wrapped"
+            fi
+            interp="$(patchelf --print-interpreter "$agy_bin")"
             lib_dir="$(dirname "$interp")"
             cat > "$out/bin/agy" <<EOF
       #!${pkgs.runtimeShell}
+      export AGY_CLI_DISABLE_AUTO_UPDATE=true
       for dir in ${lib.escapeShellArg "${config.home.profileDirectory}/bin"} /run/current-system/sw/bin; do
         if [ -d "\$dir" ]; then
           resolved="\$(${lib.getExe' pkgs.coreutils "readlink"} -f "\$dir")"
@@ -57,7 +62,7 @@
           esac
         fi
       done
-      ${acp_proxy_snippet}exec "$interp" --library-path "$lib_dir:/nix/store" ${unwrapped}/bin/agy "\$@"
+      ${acp_proxy_snippet}exec "$interp" --library-path "$lib_dir:/nix/store" "$agy_bin" "\$@"
       EOF
             chmod +x "$out/bin/agy"
     '';
