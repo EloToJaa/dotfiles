@@ -10,16 +10,16 @@
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "computer-use-linux";
-  version = "0.7.75";
+  version = "0.7.76";
 
   src = fetchFromGitHub {
     owner = "agent-sh";
     repo = "computer-use-linux";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-WcVp6Xaa++H+N4IAYnlx/jENoOyPwCgdk6zA98beqv0=";
+    hash = "sha256-m5Mkxw1XFw4EHl5O/r1z8wV78CrwUpfPrANNGsfGdcY=";
   };
 
-  cargoHash = "sha256-q8wS2sdWLvDe6mdM9rckBdI5w8IzEtltbwIcBwrE5xg=";
+  cargoHash = "sha256-16LP7UA3D1rMKD0HY5AetIg5ZSUo99P0c/bOFKGy62Y=";
 
   nativeBuildInputs = [
     makeWrapper
