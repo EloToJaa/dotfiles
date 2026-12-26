@@ -35,10 +35,43 @@
       inherit (final.stdenv.hostPlatform) system;
       config = {
         allowUnfree = true;
+        # unstable's karakeep pins pnpm_11_27_0 as a build-time dependency
+        # (CVE-2026-151531, CVE-2026-151532); pnpm is not in its runtime closure.
+        permittedInsecurePackages = ["pnpm-11.27.0"];
       };
       overlays = [
         inputs.llm-agents.overlays.shared-nixpkgs
         (_final: prev: {
+          pythonPackagesExtensions =
+            (prev.pythonPackagesExtensions or [])
+            ++ [
+              (_pyFinal: pyPrev: {
+                # aiohttp-sse 3.0 fails pytest under pytest-asyncio 1.5 without an explicit
+                # fixture loop scope (fixed on nixpkgs-master); home-assistant depends on it.
+                aiohttp-sse = pyPrev.aiohttp-sse.overridePythonAttrs (old: {
+                  pytestFlags =
+                    (old.pytestFlags or [])
+                    ++ ["-oasyncio_default_fixture_loop_scope=function"];
+                });
+
+                # aiopyarr 23.4.0's tests use pytest-asyncio 0.26, which accesses
+                # FixtureManager._arg2fixturedefs removed in pytest 9.2; home-assistant depends on it.
+                aiopyarr = pyPrev.aiopyarr.overridePythonAttrs {doCheck = false;};
+
+                # flask-principal 0.5.0 has a PEP 621 typo ("author" instead of "authors")
+                # and caps flit_core<4, both rejected by flit-core 4.2.0; pgadmin4 depends on it.
+                flask-principal = pyPrev.flask-principal.overridePythonAttrs (old: {
+                  postPatch =
+                    (old.postPatch or "")
+                    + ''
+                      substituteInPlace pyproject.toml \
+                        --replace-fail 'author = ' 'authors = ' \
+                        --replace-fail 'flit_core<4' 'flit_core'
+                    '';
+                });
+              })
+            ];
+
           # Pinned to 1.4.7: 1.4.8 balloons to 20+ GB of RAM within seconds of starting.
           btop = (prev.btop.override {rocmSupport = true;}).overrideAttrs (old: rec {
             version = "1.4.7";

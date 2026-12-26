@@ -49,8 +49,12 @@ in {
       inherit (cfg) port;
       enable = true;
       # pgadmin's regression tests fail against nixpkgs' current PostgreSQL
-      # (extra pg_attver / ALTER FOREIGN TABLE output in the resql tests)
-      package = pkgs.unstable.pgadmin4.overridePythonAttrs {doCheck = false;};
+      # (extra pg_attver / ALTER FOREIGN TABLE output in the resql tests),
+      # and pythonMetadataCheckPhase rejects pname = "pgadmin" against the pgadmin4 wheel.
+      package = pkgs.unstable.pgadmin4.overridePythonAttrs {
+        doCheck = false;
+        dontCheckPythonMetadata = true;
+      };
       initialEmail = email;
       initialPasswordFile = config.clan.core.vars.generators.${cfg.name}.files.password.path;
     };
