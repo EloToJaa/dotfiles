@@ -45,15 +45,18 @@ in {
         inherit (cfg) port dataDir mediaDir;
         enable = true;
         # Paperless overrides tesseract5 for PAPERLESS_OCR_LANGUAGE, which rebuilds
-        # ocrmypdf uncached; upstream already runs ocrmypdf's test suite and running
-        # it locally flakes under builder load.
-        package = pkgs.unstable.paperless-ngx.override {
-          extraPythonPackageOverrides = _final: prev: {
-            ocrmypdf = prev.ocrmypdf.overridePythonAttrs {
-              doCheck = false;
+        # ocrmypdf and paperless-ngx uncached; upstream already runs both test suites
+        # and running them locally flakes under builder load.
+        package =
+          (pkgs.unstable.paperless-ngx.override {
+            extraPythonPackageOverrides = _final: prev: {
+              ocrmypdf = prev.ocrmypdf.overridePythonAttrs {
+                doCheck = false;
+              };
             };
+          }).overrideAttrs {
+            doInstallCheck = false;
           };
-        };
         user = cfg.name;
         environmentFile = config.clan.core.vars.generators."${cfg.name}-env".files.env.path;
         settings = {

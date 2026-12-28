@@ -46,14 +46,6 @@
             (prev.pythonPackagesExtensions or [])
             ++ [
               (_pyFinal: pyPrev: {
-                # aiohttp-sse 3.0 fails pytest under pytest-asyncio 1.5 without an explicit
-                # fixture loop scope (fixed on nixpkgs-master); home-assistant depends on it.
-                aiohttp-sse = pyPrev.aiohttp-sse.overridePythonAttrs (old: {
-                  pytestFlags =
-                    (old.pytestFlags or [])
-                    ++ ["-oasyncio_default_fixture_loop_scope=function"];
-                });
-
                 # aiopyarr 23.4.0's tests use pytest-asyncio 0.26, which accesses
                 # FixtureManager._arg2fixturedefs removed in pytest 9.2; home-assistant depends on it.
                 aiopyarr = pyPrev.aiopyarr.overridePythonAttrs {doCheck = false;};
