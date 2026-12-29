@@ -11,12 +11,12 @@
   runCommand,
   ...
 }: let
-  version = "2.23.1";
+  version = "2.23.2";
   upstreamSrc = fetchFromGitHub {
     owner = "fredrikburmester";
     repo = "streamystats";
     tag = "v${version}";
-    hash = "sha256-3FrcQ0RGJERG7xYQskqA+HdbGP6S/Gk+pHAtgunCiYk=";
+    hash = "sha256-0cIoEYUvwVZWGMRi5EER5ZaaUS09Dszs7C9cmfSMVHY=";
   };
   src = runCommand "streamystats-${version}-source" {} ''
     cp -R ${upstreamSrc}/. $out
