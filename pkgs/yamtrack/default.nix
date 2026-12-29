@@ -30,7 +30,7 @@
 in
   stdenvNoCC.mkDerivation {
     pname = "yamtrack";
-    version = "0.26.3";
+    version = "0.27.0";
     src = yamtrack-src;
 
     nativeBuildInputs = [makeWrapper];
@@ -67,7 +67,7 @@ in
     meta = {
       description = "Self-hosted media tracker";
       homepage = "https://github.com/FuzzyGrim/Yamtrack";
-      changelog = "https://github.com/FuzzyGrim/Yamtrack/releases/tag/v0.26.3";
+      changelog = "https://github.com/FuzzyGrim/Yamtrack/releases/tag/v0.27.0";
       license = lib.licenses.agpl3Only;
       mainProgram = "yamtrack-manage";
       platforms = lib.platforms.linux;
