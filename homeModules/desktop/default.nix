@@ -4,6 +4,7 @@
     ./scripts # personal scripts
     ./wallpapers
     ./wezterm
+    ./ardia.nix
     ./artcraft.nix # ArtCraft creative apps
     ./bluetooth.nix
     ./cava.nix # audio visualizer

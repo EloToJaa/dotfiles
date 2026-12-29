@@ -12,6 +12,7 @@
       rider.enable = lib.mkDefault false;
       satty.enable = lib.mkDefault true;
       wallpapers.enable = lib.mkDefault true;
+      ardia.enable = lib.mkDefault true;
       artcraft = {
         photocraft.enable = lib.mkDefault true;
         wordcraft.enable = lib.mkDefault true;
