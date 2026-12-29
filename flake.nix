@@ -211,7 +211,7 @@
       flake = false;
     };
     yamtrack = {
-      url = "github:FuzzyGrim/Yamtrack/v0.26.3";
+      url = "github:FuzzyGrim/Yamtrack/v0.27.0";
       flake = false;
     };
     agent-browser-skills = {

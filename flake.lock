@@ -1693,16 +1693,16 @@
     "yamtrack": {
       "flake": false,
       "locked": {
-        "lastModified": 1787519788,
-        "narHash": "sha256-laDjja0JOWByZCl6/oRonmSLK3i56gjsrKleQA5b9ec=",
+        "lastModified": 1798468173,
+        "narHash": "sha256-LOWSD1xGJCC/i5lJvpHlU5N4j2Y46tCfYy7DAP4cP2E=",
         "owner": "FuzzyGrim",
         "repo": "Yamtrack",
-        "rev": "76856f9e053e7f59469d1eac0238727263e2adfd",
+        "rev": "5e934dfa111a35caf3e802a5e47a5d255873c36f",
         "type": "github"
       },
       "original": {
         "owner": "FuzzyGrim",
-        "ref": "v0.26.3",
+        "ref": "v0.27.0",
         "repo": "Yamtrack",
         "type": "github"
       }
