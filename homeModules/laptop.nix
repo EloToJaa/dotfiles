@@ -12,6 +12,7 @@
       rider.enable = lib.mkDefault false;
       satty.enable = lib.mkDefault true;
       wallpapers.enable = lib.mkDefault true;
+      ardia.enable = lib.mkDefault true;
       bluetooth.enable = lib.mkDefault true;
       cava.enable = lib.mkDefault true;
       clipboard.enable = lib.mkDefault true;
