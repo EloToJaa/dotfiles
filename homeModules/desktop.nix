@@ -48,6 +48,12 @@
       antigravity.enable = lib.mkDefault true;
       claude.enable = lib.mkDefault false;
       computer-use.enable = lib.mkDefault true;
+      virtual-display = {
+        enable = lib.mkDefault true;
+        exportSessionEnv = lib.mkDefault false;
+        accessibility.enable = lib.mkDefault false;
+        mcp.serverName = lib.mkDefault "virtual-desktop";
+      };
       memory.enable = lib.mkDefault true;
       grafana.enable = lib.mkDefault true;
       truenas.enable = lib.mkDefault true;
