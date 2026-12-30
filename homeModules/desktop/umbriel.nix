@@ -104,10 +104,11 @@
     "Mod+t" = spawn ["piper-toggle-clipboard"];
     "Mod+Shift+t" = spawn ["piper-stop-reading"];
     "Mod+d" = spawn [discord];
+    # Ardia installs a CLI-only symlink at ~/.local/bin/ardia that shadows PATH.
     "Mod+b" = spawn [
       (
         if config.modules.desktop.ardia.enable
-        then "ardia"
+        then lib.getExe' config.modules.desktop.ardia.package "ardia"
         else "zen-beta"
       )
     ];

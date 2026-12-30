@@ -6,7 +6,6 @@
   ...
 }: let
   cfg = config.modules.desktop.ardia;
-  package = inputs.ardia.packages.${pkgs.stdenv.hostPlatform.system}.default;
   jsonFormat = pkgs.formats.json {};
 
   mkThemeColors = p: {
@@ -101,6 +100,11 @@
 in {
   options.modules.desktop.ardia = {
     enable = lib.mkEnableOption "Enable ardia";
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = inputs.ardia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      description = "Ardia browser package.";
+    };
     mcp.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -108,7 +112,7 @@ in {
     };
   };
   config = lib.mkIf cfg.enable {
-    home.packages = [package];
+    home.packages = [cfg.package];
 
     xdg.configFile."ardia/themes/catppuccin-mocha.json".source = jsonFormat.generate "ardia-catppuccin-mocha.json" {
       "$schema" = "../theme.schema.json";
@@ -161,7 +165,7 @@ in {
     };
 
     programs.mcp.servers.ardia = lib.mkIf cfg.mcp.enable {
-      command = lib.getExe' package "ardia-cli";
+      command = lib.getExe' cfg.package "ardia-cli";
       args = ["mcp"];
     };
   };
