@@ -19,8 +19,6 @@
       QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1";
     };
   env_list = lib.mapAttrsToList (name: value: "${name}=${value}") session_env;
-  mcp_env = session_env // {COMPUTER_USE_LINUX_INDICATOR = "0";}; # the overlay only exists on GNOME
-  mcp_exe = lib.getExe pkgs.computer-use-linux;
   display_requires = {
     Requires = ["xvfb.service"];
     After = ["xvfb.service"];
@@ -76,33 +74,31 @@ in {
       type = lib.types.bool;
       default = true;
       description = ''
-        Install `computer-use-linux` (screenshots, AT-SPI trees, window targeting and input over MCP)
-        and register it as the `desktop` server in the shared `programs.mcp.servers` registry,
-        which every enabled agent harness reads.
+        Enable `modules.ai.computer-use` bound to this virtual display so agents get screenshots,
+        AT-SPI trees, window targeting and input over the shared `desktop` MCP server.
       '';
     };
   };
 
   config = lib.mkIf cfg.enable {
     # Tools agents use to drive and inspect the display
-    home.packages = with pkgs;
-      [
-        xdotool
-        xclip
-        scrot
-        wmctrl
-        xorg.xwininfo
-        xorg.xprop
-      ]
-      ++ lib.optional cfg.mcp.enable computer-use-linux;
+    home.packages = with pkgs; [
+      xdotool
+      xclip
+      scrot
+      wmctrl
+      xorg.xwininfo
+      xorg.xprop
+    ];
 
     home.sessionVariables = session_env;
 
-    # Shared registry (./mcp.nix) fans it out to every agent; they inherit nothing from a login session
-    programs.mcp.servers.desktop = lib.mkIf cfg.mcp.enable {
-      command = mcp_exe;
-      args = ["mcp"];
-      env = mcp_env;
+    # Agents inherit nothing from a login session, so pass the display env to the MCP server
+    modules.ai.computer-use = lib.mkIf cfg.mcp.enable {
+      enable = true;
+      accessibility.enable = lib.mkDefault false;
+      indicator.enable = lib.mkDefault false; # no GNOME or wlr-layer-shell overlay on Xvfb/openbox
+      env = session_env;
     };
 
     systemd.user.services = {

@@ -4,8 +4,12 @@
   fetchFromGitHub,
   makeWrapper,
   pkg-config,
-  xdotool,
+  glib,
+  grim,
+  gsettings-desktop-schemas,
   wmctrl,
+  wtype,
+  xdotool,
   xprop,
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
@@ -31,7 +35,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   postFixup = ''
     wrapProgram $out/bin/computer-use-linux \
-      --prefix PATH : ${lib.makeBinPath [xdotool wmctrl xprop]}
+      --prefix PATH : ${lib.makeBinPath [glib grim wmctrl wtype xdotool xprop]} \
+      --suffix XDG_DATA_DIRS : "${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}"
   '';
 
   meta = {
