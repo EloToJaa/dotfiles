@@ -12,8 +12,14 @@
   options = [
     "x-systemd.automount"
     "noauto"
+    "nofail"
     "x-systemd.after=network-online.target"
     "x-systemd.mount-timeout=10"
+    "x-systemd.idle-timeout=5min"
+    "soft"
+    "softreval"
+    "timeo=50"
+    "retrans=3"
   ];
   fsType = "nfs";
   cfg = config.modules.shared.nfs;
