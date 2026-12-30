@@ -103,11 +103,54 @@
     ]} "$@"
   '';
 
+  # Give Chromium-based browsers an isolated user-data-dir under XDG_STATE_HOME when running
+  # alongside a live session so launches never hand off to a live browser's SingletonSocket.
   run_helper = pkgs.writeShellScriptBin "virtual-display-run" ''
     dbus_args=()
+    profile_env=()
+    cmd=()
     ${lib.optionalString use_isolated_dbus ''
       runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}"
       dbus_args=("DBUS_SESSION_BUS_ADDRESS=unix:path=$runtime_dir/${dbus_runtime_dir}/bus")
+      profile_root="''${XDG_STATE_HOME:-$HOME/.local/state}/${dbus_runtime_dir}/profiles"
+
+      has_user_data_dir=0
+      for arg in "$@"; do
+        case "$arg" in
+          --) break ;;
+          --user-data-dir|--user-data-dir=*)
+            has_user_data_dir=1
+            break
+            ;;
+        esac
+      done
+
+      if [ "$#" -gt 0 ]; then
+        cmd_path="$1"
+        shift
+        cmd_name="$(${pkgs.coreutils}/bin/basename "$cmd_path")"
+        case "$cmd_name" in
+          chromium|chromium-browser|google-chrome|google-chrome-*|brave|brave-browser|brave-browser-*|helium|helium-browser|vivaldi|vivaldi-*|microsoft-edge|microsoft-edge-*|opera|ungoogled-chromium)
+            browser_profile="''${CHROME_USER_DATA_DIR:-$profile_root/$cmd_name}"
+            if [ "$has_user_data_dir" -eq 0 ]; then
+              ${pkgs.coreutils}/bin/mkdir -p "$browser_profile"
+              profile_env=("CHROME_USER_DATA_DIR=$browser_profile")
+              cmd=("$cmd_path" "--user-data-dir=$browser_profile" "$@")
+            else
+              cmd=("$cmd_path" "$@")
+            fi
+            ;;
+          *)
+            default_chrome_profile="''${CHROME_USER_DATA_DIR:-$profile_root/chromium}"
+            ${pkgs.coreutils}/bin/mkdir -p "$default_chrome_profile"
+            profile_env=("CHROME_USER_DATA_DIR=$default_chrome_profile")
+            cmd=("$cmd_path" "$@")
+            ;;
+        esac
+      fi
+    ''}
+    ${lib.optionalString (!use_isolated_dbus) ''
+      cmd=("$@")
     ''}
     exec env \
       -u WAYLAND_DISPLAY \
@@ -121,6 +164,7 @@
       -u XAUTHORITY \
       -u AT_SPI_BUS_ADDRESS \
       "''${dbus_args[@]}" \
+      "''${profile_env[@]}" \
       ${lib.escapeShellArgs (
       [
         "DISPLAY=${display}"
@@ -140,7 +184,7 @@
         "GTK_A11Y=atspi"
         "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1"
       ]
-    )} "$@"
+    )} "''${cmd[@]}"
   '';
 in {
   options.modules.ai.virtual-display = {
