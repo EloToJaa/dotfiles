@@ -163,9 +163,15 @@
   nfsMountOptions = [
     "x-systemd.automount"
     "noauto"
+    "nofail"
     "x-systemd.after=network-online.target"
     "x-systemd.mount-timeout=10"
+    "x-systemd.idle-timeout=5min"
     "nfsvers=4.2"
+    "soft"
+    "softreval"
+    "timeo=50"
+    "retrans=2"
     "sync"
     "actimeo=1"
   ];

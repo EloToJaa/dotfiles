@@ -53,7 +53,7 @@
       AllowHibernation = "no";
     };
     settings.Manager = {
-      RuntimeWatchdogSec = lib.mkDefault "15s";
+      RuntimeWatchdogSec = lib.mkDefault "1m";
       RebootWatchdogSec = lib.mkDefault "30s";
       KExecWatchdogSec = lib.mkDefault "1m";
     };
