@@ -60,7 +60,6 @@
 
   # Noctalia has no process list, workspace rename or color picker.
   shellBinds = {
-    "Mod" = noctalia ["panel-toggle" "launcher"];
     "Mod+Shift+Slash" = "cheatsheet-toggle";
     "Mod+Shift+d" = noctalia ["settings-toggle"];
     "Mod+Escape" = noctalia ["panel-toggle" "session"];
