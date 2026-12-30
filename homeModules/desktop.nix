@@ -51,7 +51,6 @@
       virtual-display = {
         enable = lib.mkDefault true;
         exportSessionEnv = lib.mkDefault false;
-        accessibility.enable = lib.mkDefault false;
         mcp.serverName = lib.mkDefault "virtual-desktop";
       };
       memory.enable = lib.mkDefault true;

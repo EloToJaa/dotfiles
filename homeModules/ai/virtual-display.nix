@@ -24,23 +24,72 @@
     After = ["xvfb.service"];
     PartOf = ["xvfb.service"];
   };
-  use_primary_mcp = cfg.mcp.enable && cfg.mcp.serverName == "desktop";
-  use_isolated_mcp = cfg.mcp.enable && cfg.mcp.serverName != "desktop";
+  use_isolated_dbus = !cfg.exportSessionEnv;
+  dbus_runtime_dir = "virtual-display-${toString cfg.displayNumber}";
+  dbus_systemd_address = "unix:path=%t/${dbus_runtime_dir}/bus";
+  dbus_requires = lib.optionalAttrs use_isolated_dbus {
+    Requires = ["xvfb.service" "virtual-display-dbus.service"];
+    After = ["xvfb.service" "virtual-display-dbus.service"];
+    PartOf = ["xvfb.service" "virtual-display-dbus.service"];
+  };
+  dbus_config = pkgs.writeText "virtual-display-dbus.conf" ''
+    <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+     "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+    <busconfig>
+      <type>session</type>
+      <keep_umask/>
+      <listen>unix:tmpdir=/tmp</listen>
+      <auth>EXTERNAL</auth>
+      <policy context="default">
+        <allow send_destination="*" eavesdrop="true"/>
+        <allow eavesdrop="true"/>
+        <allow own="*"/>
+      </policy>
+    </busconfig>
+  '';
+  wait_for_dbus = pkgs.writeShellScript "virtual-display-wait-dbus" ''
+    socket="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}/${dbus_runtime_dir}/bus"
+    for _ in $(${pkgs.coreutils}/bin/seq 1 50); do
+      [ -S "$socket" ] && exit 0
+      ${pkgs.coreutils}/bin/sleep 0.1
+    done
+    exit 1
+  '';
+  enable_isolated_atspi = pkgs.writeShellScript "virtual-display-enable-atspi" ''
+    bus="unix:path=''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}/${dbus_runtime_dir}/bus"
+    busctl=${lib.escapeShellArg (lib.getExe' pkgs.systemd "busctl")}
+    for _ in $(${pkgs.coreutils}/bin/seq 1 50); do
+      if "$busctl" --address="$bus" set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true 2>/dev/null; then
+        exit 0
+      fi
+      ${pkgs.coreutils}/bin/sleep 0.1
+    done
+    exit 1
+  '';
+  use_primary_mcp = cfg.mcp.enable && cfg.mcp.serverName == "desktop" && !use_isolated_dbus;
+  use_isolated_mcp = cfg.mcp.enable && !use_primary_mcp;
   a11y_active =
     cfg.accessibility.enable
-    || (config.modules.ai.computer-use.enable && config.modules.ai.computer-use.accessibility.enable);
+    || (!use_isolated_dbus && config.modules.ai.computer-use.enable && config.modules.ai.computer-use.accessibility.enable);
 
   # computer-use-linux re-hydrates empty DESKTOP_ENV_KEYS from the parent process or
   # systemd user env, except WAYLAND_DISPLAY when XDG_SESSION_TYPE=x11 and DISPLAY are set.
-  # Pin desktop names to openbox and shadow UMBRIEL_SOCKET so the isolated server never
-  # falls back to the host Wayland compositor.
+  # Pin desktop names to openbox, shadow UMBRIEL_SOCKET, and use the isolated session bus
+  # so neither windowing nor AT-SPI reaches the host Wayland session.
   mcp_wrapper = pkgs.writeShellScript "computer-use-virtual-display" ''
+    dbus_args=()
+    ${lib.optionalString use_isolated_dbus ''
+      runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}"
+      dbus_args=("DBUS_SESSION_BUS_ADDRESS=unix:path=$runtime_dir/${dbus_runtime_dir}/bus")
+    ''}
     exec env \
       -u WAYLAND_DISPLAY \
       -u NIRI_SOCKET \
       -u HYPRLAND_INSTANCE_SIGNATURE \
       -u SWAYSOCK \
       -u I3SOCK \
+      -u AT_SPI_BUS_ADDRESS \
+      "''${dbus_args[@]}" \
       ${lib.escapeShellArgs [
       "UMBRIEL_SOCKET=/dev/null"
       "DISPLAY=${display}"
@@ -55,6 +104,11 @@
   '';
 
   run_helper = pkgs.writeShellScriptBin "virtual-display-run" ''
+    dbus_args=()
+    ${lib.optionalString use_isolated_dbus ''
+      runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}"
+      dbus_args=("DBUS_SESSION_BUS_ADDRESS=unix:path=$runtime_dir/${dbus_runtime_dir}/bus")
+    ''}
     exec env \
       -u WAYLAND_DISPLAY \
       -u UMBRIEL_SOCKET \
@@ -65,6 +119,8 @@
       -u EGL_PLATFORM \
       -u NIXOS_OZONE_WL \
       -u XAUTHORITY \
+      -u AT_SPI_BUS_ADDRESS \
+      "''${dbus_args[@]}" \
       ${lib.escapeShellArgs (
       [
         "DISPLAY=${display}"
@@ -135,8 +191,8 @@ in {
       default = true;
       description = ''
         Run the AT-SPI accessibility bus and registry so agents can read apps' widget trees
-        instead of guessing pixel coordinates. Disable on desktop hosts where the session
-        already runs at-spi-dbus-bus.service.
+        instead of guessing pixel coordinates. When exportSessionEnv is false, they run on
+        the virtual display's isolated D-Bus session bus without colliding with the host session.
       '';
     };
     mcp = {
@@ -197,30 +253,71 @@ in {
         Service.Environment = env_list;
       };
 
-      at-spi-bus = lib.mkIf cfg.accessibility.enable {
-        Unit = {Description = "AT-SPI accessibility bus for ${display}";} // display_requires;
+      virtual-display-dbus = lib.mkIf use_isolated_dbus {
+        Unit = {
+          Description = "Isolated D-Bus session bus for ${display}";
+          PartOf = ["xvfb.service"];
+        };
         Service = {
-          Environment = ["DISPLAY=${display}"];
-          ExecStart = "${pkgs.at-spi2-core}/libexec/at-spi-bus-launcher --launch-immediately";
+          RuntimeDirectory = dbus_runtime_dir;
+          RuntimeDirectoryMode = "0700";
+          ExecStart = lib.escapeShellArgs [
+            (lib.getExe' pkgs.dbus "dbus-daemon")
+            "--config-file=${dbus_config}"
+            "--nofork"
+            "--nopidfile"
+            "--address=${dbus_systemd_address}"
+          ];
+          ExecStartPost = "${wait_for_dbus}";
           Restart = "always";
           RestartSec = 2;
         };
         Install.WantedBy = ["default.target"];
       };
 
+      at-spi-bus = lib.mkIf cfg.accessibility.enable {
+        Unit =
+          {Description = "AT-SPI accessibility bus for ${display}";}
+          // (
+            if use_isolated_dbus
+            then dbus_requires
+            else display_requires
+          );
+        Service =
+          {
+            Environment =
+              ["DISPLAY=${display}"]
+              ++ lib.optional use_isolated_dbus "DBUS_SESSION_BUS_ADDRESS=${dbus_systemd_address}";
+            ExecStart = "${pkgs.at-spi2-core}/libexec/at-spi-bus-launcher --launch-immediately";
+            Restart = "always";
+            RestartSec = 2;
+          }
+          // lib.optionalAttrs use_isolated_dbus {
+            UnsetEnvironment = ["WAYLAND_DISPLAY" "AT_SPI_BUS_ADDRESS"];
+            ExecStartPost = "${enable_isolated_atspi}";
+          };
+        Install.WantedBy = ["default.target"];
+      };
+
       at-spi-registry = lib.mkIf cfg.accessibility.enable {
         Unit = {
           Description = "AT-SPI registry for ${display}";
-          Requires = ["at-spi-bus.service"];
-          After = ["at-spi-bus.service"];
-          PartOf = ["xvfb.service"];
+          Requires = ["at-spi-bus.service"] ++ lib.optional use_isolated_dbus "virtual-display-dbus.service";
+          After = ["at-spi-bus.service"] ++ lib.optional use_isolated_dbus "virtual-display-dbus.service";
+          PartOf = ["xvfb.service"] ++ lib.optional use_isolated_dbus "virtual-display-dbus.service";
         };
-        Service = {
-          Environment = ["DISPLAY=${display}"];
-          ExecStart = "${pkgs.at-spi2-core}/libexec/at-spi2-registryd --use-gnome-session";
-          Restart = "always";
-          RestartSec = 2;
-        };
+        Service =
+          {
+            Environment =
+              ["DISPLAY=${display}"]
+              ++ lib.optional use_isolated_dbus "DBUS_SESSION_BUS_ADDRESS=${dbus_systemd_address}";
+            ExecStart = "${pkgs.at-spi2-core}/libexec/at-spi2-registryd --use-gnome-session";
+            Restart = "always";
+            RestartSec = 2;
+          }
+          // lib.optionalAttrs use_isolated_dbus {
+            UnsetEnvironment = ["WAYLAND_DISPLAY" "AT_SPI_BUS_ADDRESS"];
+          };
         Install.WantedBy = ["default.target"];
       };
 
@@ -235,13 +332,25 @@ in {
       };
 
       openbox = {
-        Unit = {Description = "Openbox window manager on ${display}";} // display_requires;
-        Service = {
-          Environment = ["DISPLAY=${display}"];
-          ExecStart = lib.getExe' pkgs.openbox "openbox";
-          Restart = "always";
-          RestartSec = 2;
-        };
+        Unit =
+          {Description = "Openbox window manager on ${display}";}
+          // (
+            if use_isolated_dbus
+            then dbus_requires
+            else display_requires
+          );
+        Service =
+          {
+            Environment =
+              ["DISPLAY=${display}"]
+              ++ lib.optional use_isolated_dbus "DBUS_SESSION_BUS_ADDRESS=${dbus_systemd_address}";
+            ExecStart = lib.getExe' pkgs.openbox "openbox";
+            Restart = "always";
+            RestartSec = 2;
+          }
+          // lib.optionalAttrs use_isolated_dbus {
+            UnsetEnvironment = ["WAYLAND_DISPLAY"];
+          };
         Install.WantedBy = ["default.target"];
       };
 
