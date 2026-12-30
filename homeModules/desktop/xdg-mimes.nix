@@ -7,7 +7,13 @@
 with lib; let
   inherit (settings) terminal discord;
   defaultApps = {
-    browser = ["zen-beta.desktop"];
+    browser = [
+      (
+        if config.modules.desktop.ardia.enable
+        then "ardia.desktop"
+        else "zen-beta.desktop"
+      )
+    ];
     text = ["org.gnome.TextEditor.desktop"];
     image = ["com.interversehq.qView.desktop"];
     audio = ["mpv.desktop"];

@@ -12,7 +12,7 @@ in {
   config = lib.mkIf cfg.enable {
     programs.zen-browser = {
       enable = true;
-      setAsDefaultBrowser = true;
+      setAsDefaultBrowser = false;
       languagePacks = ["en-US"];
 
       profiles.default = {

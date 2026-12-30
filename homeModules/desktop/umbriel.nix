@@ -104,7 +104,13 @@
     "Mod+t" = spawn ["piper-toggle-clipboard"];
     "Mod+Shift+t" = spawn ["piper-stop-reading"];
     "Mod+d" = spawn [discord];
-    "Mod+b" = spawn ["zen-beta"];
+    "Mod+b" = spawn [
+      (
+        if config.modules.desktop.ardia.enable
+        then "ardia"
+        else "zen-beta"
+      )
+    ];
     "Mod+Shift+b" = spawn ["bar-visibility" "cycle"];
     "Mod+e" = spawn [
       (
@@ -289,6 +295,7 @@
 
   appWorkspaces = {
     # Strings select by name; an integer would select a position.
+    "^ardia$" = "1";
     "^zen-beta$" = "1";
     "^com.mitchellh.ghostty$" = "3";
     "^dev.shuv.rex-rune$" = "3";
@@ -302,6 +309,7 @@
   };
   # Opened maximized to the edges.
   maximizedApps = [
+    "^ardia$"
     "^zen-beta$"
     "^com.mitchellh.ghostty$"
     "^mpv$"
