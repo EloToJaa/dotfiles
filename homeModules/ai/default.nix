@@ -30,6 +30,7 @@
   };
   imports = [
     ./antigravity.nix
+    ./computer-use.nix
     ./crash.nix
     ./grafana.nix
     ./claude

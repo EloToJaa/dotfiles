@@ -47,6 +47,7 @@
       enable = lib.mkDefault true;
       antigravity.enable = lib.mkDefault true;
       claude.enable = lib.mkDefault false;
+      computer-use.enable = lib.mkDefault true;
       memory.enable = lib.mkDefault true;
       grafana.enable = lib.mkDefault true;
       truenas.enable = lib.mkDefault true;

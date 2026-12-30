@@ -19,10 +19,11 @@ in {
 
   config = lib.mkIf (config.modules.core.enable && cfg.enable) {
     environment.pathsToLink = ["/share/applications" "/share/xdg-desktop-portal"];
+    hardware.uinput.enable = true;
     services = {
       dbus.implementation = "broker";
       power-profiles-daemon.enable = true;
     };
-    users.users.${config.settings.username}.extraGroups = ["input"];
+    users.users.${config.settings.username}.extraGroups = ["input" "uinput"];
   };
 }
