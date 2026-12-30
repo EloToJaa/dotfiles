@@ -9,30 +9,48 @@
     GTK_A11Y = "atspi";
     QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1";
   };
+  mcp_env =
+    cfg.env
+    // lib.optionalAttrs (!cfg.indicator.enable) {
+      COMPUTER_USE_LINUX_INDICATOR = "0";
+    };
 in {
   options.modules.ai.computer-use = {
-    enable = lib.mkEnableOption "computer-use-linux MCP server for controlling the local desktop session (AT-SPI trees, screenshots, window targeting and input)";
+    enable = lib.mkEnableOption "computer-use-linux MCP server (AT-SPI trees, screenshots, window targeting and input)";
+    accessibility.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Enable GNOME toolkit-accessibility via dconf and export AT-SPI environment variables for GTK and Qt apps.";
+    };
+    indicator.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Show the on-screen activity indicator overlay during agent actions (requires GNOME or a wlr-layer-shell Wayland compositor).";
+    };
+    env = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = {};
+      description = "Extra environment variables passed to the computer-use-linux MCP server.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = !(config.modules.ai.virtual-display.enable && config.modules.ai.virtual-display.mcp.enable);
-        message = "modules.ai.computer-use conflicts with modules.ai.virtual-display.mcp (both register programs.mcp.servers.desktop).";
-      }
-    ];
-
     home.packages = [pkgs.computer-use-linux];
-    home.sessionVariables = accessibility_env;
-    systemd.user.sessionVariables = accessibility_env;
 
-    dconf.settings."org/gnome/desktop/interface" = {
-      toolkit-accessibility = true;
+    home.sessionVariables = lib.mkIf cfg.accessibility.enable accessibility_env;
+    systemd.user.sessionVariables = lib.mkIf cfg.accessibility.enable accessibility_env;
+
+    dconf.settings = lib.mkIf cfg.accessibility.enable {
+      "org/gnome/desktop/interface".toolkit-accessibility = true;
     };
 
-    programs.mcp.servers.desktop = {
-      command = lib.getExe pkgs.computer-use-linux;
-      args = ["mcp"];
-    };
+    programs.mcp.servers.desktop =
+      {
+        command = lib.getExe pkgs.computer-use-linux;
+        args = ["mcp"];
+      }
+      // lib.optionalAttrs (mcp_env != {}) {
+        env = mcp_env;
+      };
   };
 }
