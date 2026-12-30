@@ -17,6 +17,7 @@ Homelab services, also shown on the [Glance dashboard](https://home.server.eloto
 | <img src="https://api.iconify.design/mdi/brain.svg?color=%23888888" width="20" height="20">                           | [ai-memory](https://memory.server.elotoja.com)          | ai             | `server` |
 | <img src="https://api.iconify.design/mdi/api.svg?color=%23888888" width="20" height="20">                             | [CLI Proxy API](https://hub.server.elotoja.com)         | ai             | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/pingdotgg/t3code@main/apps/web/public/icon-192x192.png" width="20" height="20"> | [T3 Code](https://t3.worker.elotoja.com)                | ai             | `worker` |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/excalidraw.svg" width="20" height="20">         | [Excaliself](https://excali.server.elotoja.com)         | apps           | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg" width="20" height="20">             | [Immich](https://photos.server.elotoja.com)             | apps           | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/karakeep.svg" width="20" height="20">           | [Karakeep](https://hoarder.server.elotoja.com)          | apps           | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/paperless-ngx.svg" width="20" height="20">      | [Paperless-ngx](https://docs.server.elotoja.com)        | apps           | `server` |
