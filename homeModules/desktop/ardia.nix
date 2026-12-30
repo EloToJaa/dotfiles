@@ -40,7 +40,6 @@ in {
           toggleMinimalism = "alt+c";
           toggleSidebar = "alt+b";
           savePage = "ctrl+s";
-          "std:quit:" = "";
         };
       };
     };
