@@ -22,7 +22,7 @@
       auth.enable = true;
     };
     cliproxyapi.enable = true;
-    excalidash = {
+    excaliself = {
       enable = true;
       auth.enable = true;
     };
