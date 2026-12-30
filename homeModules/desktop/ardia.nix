@@ -133,8 +133,8 @@ in {
         autoHideTabs = false;
         minimalismMode = false;
         minimalismPinnedIcons = "logos";
-        addressBar = "toolbar";
-        compactToolbar = true;
+        addressBar = "sidebar";
+        addressBarButtons = "always";
         newTabPosition = "top";
         newTabButtonPosition = "top";
         balancedTopApps = true;
