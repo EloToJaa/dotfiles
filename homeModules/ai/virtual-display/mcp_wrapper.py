@@ -29,6 +29,23 @@ SESSION_ENV_VARS = (
     "AGY_CONVERSATION_ID",
 )
 
+STRIPPED_HOST_SESSION_VARS = (
+    "WAYLAND_DISPLAY",
+    "WAYLAND_SOCKET",
+    "XAUTHORITY",
+    "NIXOS_OZONE_WL",
+    "ELECTRON_OZONE_PLATFORM_HINT",
+    "UMBRIEL_SOCKET",
+    "HYPRLAND_INSTANCE_SIGNATURE",
+    "NIRI_SOCKET",
+    "SWAYSOCK",
+    "I3SOCK",
+    "DESKTOP_SESSION",
+    "GNOME_DESKTOP_SESSION_ID",
+    "KDE_FULL_SESSION",
+    "SESSION_MANAGER",
+)
+
 SCREEN_INSTRUCTIONS = (
     "Private virtual display mode is active: each agent session automatically "
     "receives its own isolated 1440x900 X11 screen (Xvnc + Openbox + tint2 with "
@@ -332,7 +349,11 @@ class DesktopMcpProxy:
         ):
             return
         env = os.environ.copy()
+        for var in STRIPPED_HOST_SESSION_VARS:
+            env.pop(var, None)
         env.pop("DISPLAY", None)
+        env["XDG_SESSION_TYPE"] = "x11"
+        env["XDG_CURRENT_DESKTOP"] = "Openbox"
         env["COMPUTER_USE_LINUX_INDICATOR"] = "0"
         env.update(self.extra_env)
         proc = subprocess.Popen(
@@ -489,6 +510,8 @@ class DesktopMcpProxy:
         self._invalidate_backend()
 
         env = os.environ.copy()
+        for var in STRIPPED_HOST_SESSION_VARS:
+            env.pop(var, None)
         env["COMPUTER_USE_LINUX_INDICATOR"] = "0"
         env.update(self.extra_env)
         env.update(screen.get("env") or {})
