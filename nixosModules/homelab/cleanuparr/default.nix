@@ -19,6 +19,10 @@
       path = "/health";
     };
   };
+  depUnits =
+    lib.optional homelab.sonarr.enable "sonarr.service"
+    ++ lib.optional homelab.radarr.enable "radarr.service"
+    ++ lib.optional homelab.qbittorrent.enable "qbittorrent.service";
 in {
   options.modules.homelab.cleanuparr =
     service.options
@@ -37,8 +41,8 @@ in {
     (lib.mkIf cfg.enable {
       systemd.services.${cfg.name} = {
         description = "Cleanuparr";
-        after = ["network-online.target"];
-        wants = ["network-online.target"];
+        after = ["network-online.target"] ++ depUnits;
+        wants = ["network-online.target"] ++ depUnits;
         wantedBy = ["multi-user.target"];
 
         environment = {
