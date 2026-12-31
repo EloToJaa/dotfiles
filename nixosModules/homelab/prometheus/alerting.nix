@@ -90,7 +90,7 @@
             "Prometheus is rejecting remote_write requests"
             "The remote_write receiver has answered with HTTP {{ $labels.code }} for 10 minutes.")
           (rule "RemoteWriteSamplesRejected" "warning"
-            ''sum(rate({__name__=~"prometheus_tsdb_(out_of_order|too_old)_samples_total"}[5m])) > 0''
+            "(sum(rate(prometheus_tsdb_out_of_order_samples_total[5m])) or vector(0)) + (sum(rate(prometheus_tsdb_too_old_samples_total[5m])) or vector(0)) > 0"
             "15m"
             "Prometheus is dropping out-of-order or too-old samples"
             "Prometheus has rejected {{ $value | humanize }} samples per second for 15 minutes, usually from a remote_write sender with clock skew or a stuck queue.")
