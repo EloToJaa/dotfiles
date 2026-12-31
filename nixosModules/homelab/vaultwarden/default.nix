@@ -49,8 +49,12 @@ in {
           websocketEnabled = true;
         };
       };
-      systemd.services.vaultwarden.serviceConfig = {
-        Group = lib.mkForce cfg.group;
+      systemd.services.vaultwarden = {
+        after = lib.optional config.services.postgresql.enable "postgresql.target";
+        wants = lib.optional config.services.postgresql.enable "postgresql.target";
+        serviceConfig = {
+          Group = lib.mkForce cfg.group;
+        };
       };
       systemd.tmpfiles.rules = [
         "d ${cfg.dataDir} 750 ${cfg.name} ${cfg.group} - -"
