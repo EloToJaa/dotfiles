@@ -150,6 +150,7 @@
       auth.enable = true;
     };
     streamystats.enable = false;
+    syncthing.enable = true;
     vaultwarden = {
       enable = true;
       auth.enable = true;

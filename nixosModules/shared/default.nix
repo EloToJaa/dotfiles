@@ -10,5 +10,6 @@
     ./nfs.nix
     ./nh.nix
     ./nix-builder.nix
+    ./syncthing.nix
   ];
 }

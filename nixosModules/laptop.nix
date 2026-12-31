@@ -86,6 +86,7 @@
       index.enable = lib.mkDefault true;
       nfs.enable = lib.mkDefault false;
       nh.enable = lib.mkDefault true;
+      syncthing.enable = lib.mkDefault true;
     };
     core = {
       enable = lib.mkDefault true;

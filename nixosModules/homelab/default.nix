@@ -126,6 +126,7 @@ in {
     ./virtual-display
     ./stalwart
     ./streamystats
+    ./syncthing
     ./vaultwarden
     ./wireguard
     ./yamtrack
