@@ -1,0 +1,96 @@
+# Background 1: Panel bar
+rounded = 0
+border_width = 1
+border_sides = T
+border_content_tint_weight = 0
+background_content_tint_weight = 0
+background_color = #181825 100
+border_color = #313244 100
+
+# Background 2: Inactive window tab
+rounded = 4
+border_width = 1
+border_sides = TBLR
+background_color = #1e1e2e 100
+border_color = #45475a 100
+
+# Background 3: Active window tab
+rounded = 4
+border_width = 1
+border_sides = TBLR
+background_color = #313244 100
+border_color = #89b4fa 100
+
+# Background 4: Urgent window tab
+rounded = 4
+border_width = 1
+border_sides = TBLR
+background_color = #45293a 100
+border_color = #f38ba8 100
+
+# Background 5: Clock pill
+rounded = 4
+border_width = 1
+border_sides = TBLR
+background_color = #313244 100
+border_color = #89b4fa 100
+
+# Panel
+panel_items = TC
+panel_size = 100% 30
+panel_margin = 0 0
+panel_padding = 6 3 6
+panel_background_id = 1
+wm_menu = 0
+panel_dock = 0
+panel_position = bottom center horizontal
+panel_layer = top
+panel_monitor = all
+strut_policy = follow_size
+panel_window_name = tint2
+disable_transparency = 1
+mouse_effects = 0
+autohide = 0
+
+# Taskbar: window names instead of icons
+taskbar_mode = single_desktop
+taskbar_hide_if_empty = 0
+taskbar_padding = 0 0 6
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+taskbar_name = 0
+taskbar_hide_inactive_tasks = 0
+taskbar_hide_different_monitor = 0
+taskbar_always_show_all_desktop_tasks = 0
+taskbar_distribute_size = 0
+taskbar_sort_order = none
+
+task_text = 1
+task_icon = 0
+task_centered = 0
+urgent_nb_of_blink = 0
+task_maximum_size = 280 24
+task_padding = 10 2 4
+task_font = Sans 10
+task_tooltip = 0
+task_thumbnail = 0
+task_font_color = #bac2de 100
+task_active_font_color = #cdd6f4 100
+task_urgent_font_color = #f38ba8 100
+task_iconified_font_color = #6c7086 100
+task_background_id = 2
+task_active_background_id = 3
+task_urgent_background_id = 4
+task_iconified_background_id = 2
+mouse_left = toggle_iconify
+mouse_middle = close
+mouse_right = none
+
+# Clock with seconds so agents can verify screenshot freshness
+time1_format = %H:%M:%S
+time1_font = Monospace Bold 10
+time2_format =
+clock_font_color = #cdd6f4 100
+clock_padding = 10 0
+clock_background_id = 5
+clock_tooltip = %Y-%m-%d %H:%M:%S %Z

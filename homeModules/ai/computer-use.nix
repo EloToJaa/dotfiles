@@ -46,8 +46,8 @@ in {
 
     programs.mcp.servers.desktop =
       {
-        command = lib.getExe pkgs.computer-use-linux;
-        args = ["mcp"];
+        command = lib.mkDefault (lib.getExe pkgs.computer-use-linux);
+        args = lib.mkDefault ["mcp"];
       }
       // lib.optionalAttrs (mcp_env != {}) {
         env = mcp_env;
