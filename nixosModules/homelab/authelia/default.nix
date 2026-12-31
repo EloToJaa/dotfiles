@@ -159,7 +159,7 @@ in {
             username = cfg.name;
           };
           notifier = {
-            disable_startup_check = false;
+            disable_startup_check = true;
             # filesystem.filename = "${homelab.varDataDir}authelia-main/notification.txt";
             smtp = {
               address = "submission://smtp.resend.com";
@@ -190,8 +190,11 @@ in {
           };
         };
       };
-      systemd.services.authelia-main.serviceConfig = {
-        SupplementaryGroups = redisServer.group;
+      systemd.services.authelia-main = {
+        after = lib.optionals homelab.blocky.enable ["blocky.service"];
+        serviceConfig = {
+          SupplementaryGroups = redisServer.group;
+        };
       };
 
       services.redis.servers.authelia.enable = true;
