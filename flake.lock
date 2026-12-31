@@ -40,14 +40,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798522235,
-        "narHash": "sha256-nRPTsouSF0ooexmi4X+HbzjbZePQqNwsDvA+tJ3VHQY=",
+        "dir": "packaging/nix",
+        "lastModified": 1798714766,
+        "narHash": "sha256-v5cAOya+0GUwUa31nyj0WUnaJAwZYMQStYmjFApFRSg=",
         "owner": "ardia-browser",
         "repo": "ardia",
-        "rev": "0dfef1e10973780b65b20a199c530c6be982b31b",
+        "rev": "27e8c1997475d77a8f325ad41c792a730399afdf",
         "type": "github"
       },
       "original": {
+        "dir": "packaging/nix",
         "owner": "ardia-browser",
         "repo": "ardia",
         "type": "github"
