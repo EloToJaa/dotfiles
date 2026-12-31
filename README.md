@@ -49,6 +49,7 @@ Homelab services, also shown on the [Glance dashboard](https://home.server.eloto
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prometheus.svg" width="20" height="20">         | [Prometheus](https://prometheus.server.elotoja.com)     | monitoring     | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tempo.svg" width="20" height="20">              | [Tempo](https://tempo.server.elotoja.com)               | monitoring     | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/atuin.svg" width="20" height="20">              | [Atuin](https://atuin.server.elotoja.com)               | services       | `server` |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/syncthing.svg" width="20" height="20">          | [Syncthing](https://syncthing.server.elotoja.com)       | services       | `server` |
 | <img src="https://api.iconify.design/mdi/calendar-sync.svg?color=%23888888" width="20" height="20">                   | [Xandikos](https://dav.server.elotoja.com)              | services       | `server` |
 
 <!-- services:end -->

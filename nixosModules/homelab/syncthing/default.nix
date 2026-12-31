@@ -26,8 +26,8 @@ in {
     (lib.mkIf cfg.enable {
       modules.shared.syncthing = {
         enable = true;
-        user = cfg.name;
-        group = cfg.name;
+        user = "syncthing";
+        group = "syncthing";
         dataDir = toString cfg.dataDir;
         configDir = "${toString cfg.dataDir}/.config/syncthing";
         guiAddress = "127.0.0.1:${toString cfg.port}";
