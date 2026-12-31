@@ -80,15 +80,7 @@ in {
 
     services.nginx = {
       enable = true;
-      # nginxModules.otel is only packaged in nixpkgs-unstable
-      package =
-        if cfg.tracing.enable
-        then pkgs.unstable.nginx
-        else pkgs.nginx;
-      additionalModules = lib.optional cfg.tracing.enable pkgs.unstable.nginxModules.otel;
-      prependConfig = lib.mkIf cfg.tracing.enable ''
-        load_module ${config.services.nginx.package}/modules/ngx_otel_module.so;
-      '';
+      additionalModules = lib.optional cfg.tracing.enable pkgs.nginxModules.otel;
       appendHttpConfig = lib.mkMerge [
         ''
           add_header X-Frame-Options SAMEORIGIN always;
