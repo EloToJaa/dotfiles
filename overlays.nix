@@ -45,18 +45,6 @@
                 # aiopyarr 23.4.0's tests use pytest-asyncio 0.26, which accesses
                 # FixtureManager._arg2fixturedefs removed in pytest 9.2; home-assistant depends on it.
                 aiopyarr = pyPrev.aiopyarr.overridePythonAttrs {doCheck = false;};
-
-                # flask-principal 0.5.0 has a PEP 621 typo ("author" instead of "authors")
-                # and caps flit_core<4, both rejected by flit-core 4.2.0; pgadmin4 depends on it.
-                flask-principal = pyPrev.flask-principal.overridePythonAttrs (old: {
-                  postPatch =
-                    (old.postPatch or "")
-                    + ''
-                      substituteInPlace pyproject.toml \
-                        --replace-fail 'author = ' 'authors = ' \
-                        --replace-fail 'flit_core<4' 'flit_core'
-                    '';
-                });
               })
             ];
 
