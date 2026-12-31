@@ -47,7 +47,18 @@ in {
         enable = true;
         package = pkgs.unstable.bazarr;
         user = cfg.name;
-        settings.general.port = cfg.port;
+        settings.general = {
+          port = cfg.port;
+          allowed_hosts = [
+            "127.0.0.1"
+            "localhost"
+            "${cfg.domainName}.${homelab.baseDomain}"
+          ];
+          trusted_proxy = [
+            "127.0.0.1"
+            "::1"
+          ];
+        };
       };
       systemd.services.bazarr = {
         environment = {
