@@ -70,7 +70,10 @@ in {
       description = "${cfg.namespace} network interface";
       bindsTo = ["netns@${cfg.namespace}.service"];
       requires = ["network-online.target"];
-      after = ["netns@${cfg.namespace}.service"];
+      after = [
+        "netns@${cfg.namespace}.service"
+        "network-online.target"
+      ];
       wantedBy = ["multi-user.target"];
       serviceConfig = {
         Type = "oneshot";
