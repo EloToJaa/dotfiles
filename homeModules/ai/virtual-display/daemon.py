@@ -34,6 +34,8 @@ DEFAULT_BASE_VNC_PORT = 5910
 DEFAULT_MAX_SCREENS = 40
 DEFAULT_IDLE_TTL = 1800
 DEFAULT_REAP_INTERVAL = 5.0
+DEFAULT_MEMORY_MAX = "6G"
+DEFAULT_MEMORY_SWAP_MAX = "1G"
 TINT2_BAR_HEIGHT = 30
 
 
@@ -163,6 +165,11 @@ class DaemonConfig:
     chrome_extra_args: list[str] = field(default_factory=list)
     openssl_bin: str = "openssl"
     silent_viewer: bool = True
+    memory_max: str | None = DEFAULT_MEMORY_MAX
+    memory_swap_max: str | None = DEFAULT_MEMORY_SWAP_MAX
+    systemd_run_bin: str = "systemd-run"
+    systemctl_bin: str = "systemctl"
+    env_bin: str = "env"
 
 
 @dataclass
@@ -187,6 +194,9 @@ class ScreenInstance:
     app_processes: list[subprocess.Popen[Any]] = field(default_factory=list)
     xvnc_proc: subprocess.Popen[Any] | None = None
     viewer_task: asyncio.Task[None] | None = None
+    slice_name: str | None = None
+    memory_max: str | None = None
+    memory_swap_max: str | None = None
 
     @property
     def display(self) -> str:
@@ -223,6 +233,9 @@ class ScreenInstance:
             "height": self.height,
             "gpu": self.gpu,
             "render_node": self.render_node,
+            "slice": self.slice_name,
+            "memory_max": self.memory_max,
+            "memory_swap_max": self.memory_swap_max,
             "chrome_profile_dir": str(self.chrome_profile_dir),
             "env": dict(self.env),
             "status": "active" if self.active_clients > 0 else "idle",
@@ -409,6 +422,61 @@ async def _run_silent_vnc_viewer(
                     pass
 
 
+def systemd_user_available(systemctl_bin: str, systemd_run_bin: str) -> bool:
+    if not shutil.which(systemctl_bin) or not shutil.which(systemd_run_bin):
+        return False
+    try:
+        proc = subprocess.run(
+            [systemctl_bin, "--user", "show-environment"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
+def wrap_in_systemd_slice(
+    cmd: list[str],
+    env: dict[str, str],
+    slice_name: str | None,
+    *,
+    systemd_run_bin: str,
+    env_bin: str,
+    host_dbus_address: str | None = None,
+) -> tuple[list[str], dict[str, str]]:
+    """Run cmd inside a systemd user cgroup slice without breaking isolated D-Bus."""
+    if not slice_name:
+        return cmd, env
+
+    spawn_env = dict(env)
+    inner_env_overrides: list[str] = []
+    screen_dbus = spawn_env.get("DBUS_SESSION_BUS_ADDRESS")
+    if screen_dbus is not None and screen_dbus != host_dbus_address:
+        inner_env_overrides.append(f"DBUS_SESSION_BUS_ADDRESS={screen_dbus}")
+        if host_dbus_address:
+            spawn_env["DBUS_SESSION_BUS_ADDRESS"] = host_dbus_address
+        else:
+            spawn_env.pop("DBUS_SESSION_BUS_ADDRESS", None)
+
+    wrapped = [
+        systemd_run_bin,
+        "--user",
+        "--scope",
+        "--quiet",
+        "--collect",
+        f"--slice={slice_name}",
+        "--",
+    ]
+    if inner_env_overrides:
+        wrapped.append(env_bin)
+        wrapped.extend(inner_env_overrides)
+    wrapped.extend(cmd)
+    return wrapped, spawn_env
+
+
 class XvncScreenBackend:
     """Real TigerVNC + Openbox + tint2 + feh + AT-SPI screen backend."""
 
@@ -420,6 +488,55 @@ class XvncScreenBackend:
             nodes[0] if (nodes and self._supports_rendernode) else None
         )
         self.gpu_available: bool = self.render_node is not None
+        self._host_dbus_address: str | None = os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+        self._use_systemd_slices: bool = (
+            config.memory_max is not None or config.memory_swap_max is not None
+        ) and systemd_user_available(config.systemctl_bin, config.systemd_run_bin)
+
+    def _configure_slice(self, display_number: int) -> str | None:
+        if not self._use_systemd_slices:
+            return None
+        cfg = self.config
+        slice_name = f"virtual_display-d{display_number}.slice"
+        props = ["MemoryAccounting=yes"]
+        if cfg.memory_max:
+            props.append(f"MemoryMax={cfg.memory_max}")
+        if cfg.memory_swap_max:
+            props.append(f"MemorySwapMax={cfg.memory_swap_max}")
+        try:
+            proc = subprocess.run(
+                [
+                    cfg.systemctl_bin,
+                    "--user",
+                    "set-property",
+                    "--runtime",
+                    slice_name,
+                    *props,
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+            )
+            if proc.returncode == 0:
+                return slice_name
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return None
+
+    def _stop_slice(self, slice_name: str | None) -> None:
+        if not slice_name:
+            return
+        try:
+            subprocess.run(
+                [self.config.systemctl_bin, "--user", "stop", slice_name],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
 
     def is_display_available(self, display_number: int) -> bool:
         return not display_socket_in_use(display_number)
@@ -471,14 +588,24 @@ class XvncScreenBackend:
         session_id: str,
         log_path: Path,
         render_node: str | None,
+        slice_name: str | None,
     ) -> subprocess.Popen[Any] | None:
         cmd = self._build_xvnc_cmd(display_number, vnc_port, session_id, render_node)
+        wrapped_cmd, spawn_env = wrap_in_systemd_slice(
+            cmd,
+            os.environ.copy(),
+            slice_name,
+            systemd_run_bin=self.config.systemd_run_bin,
+            env_bin=self.config.env_bin,
+            host_dbus_address=self._host_dbus_address,
+        )
         with log_path.open("ab") as log_file:
             proc = subprocess.Popen(
-                cmd,
+                wrapped_cmd,
                 stdin=subprocess.DEVNULL,
                 stdout=log_file,
                 stderr=subprocess.STDOUT,
+                env=spawn_env,
                 start_new_session=True,
             )
         sock_path = Path(f"/tmp/.X11-unix/X{display_number}")
@@ -510,14 +637,23 @@ class XvncScreenBackend:
         env: dict[str, str],
         log_path: Path,
         cwd: str | None = None,
+        slice_name: str | None = None,
     ) -> subprocess.Popen[Any]:
+        wrapped_cmd, spawn_env = wrap_in_systemd_slice(
+            cmd,
+            env,
+            slice_name,
+            systemd_run_bin=self.config.systemd_run_bin,
+            env_bin=self.config.env_bin,
+            host_dbus_address=self._host_dbus_address,
+        )
         with log_path.open("ab") as log_file:
             return subprocess.Popen(
-                cmd,
+                wrapped_cmd,
                 stdin=subprocess.DEVNULL,
                 stdout=log_file,
                 stderr=subprocess.STDOUT,
-                env=env,
+                env=spawn_env,
                 cwd=cwd,
                 start_new_session=True,
             )
@@ -537,17 +673,19 @@ class XvncScreenBackend:
         screen_dir.mkdir(parents=True, exist_ok=True)
         profile_dir.mkdir(parents=True, exist_ok=True)
 
+        slice_name = self._configure_slice(display_number)
         xvnc_log = screen_dir / "xvnc.log"
         used_render_node = self.render_node
         xvnc_proc = await self._spawn_xvnc(
-            display_number, vnc_port, session_id, xvnc_log, used_render_node
+            display_number, vnc_port, session_id, xvnc_log, used_render_node, slice_name
         )
         if xvnc_proc is None and used_render_node is not None:
             used_render_node = None
             xvnc_proc = await self._spawn_xvnc(
-                display_number, vnc_port, session_id, xvnc_log, None
+                display_number, vnc_port, session_id, xvnc_log, None, slice_name
             )
         if xvnc_proc is None:
+            self._stop_slice(slice_name)
             shutil.rmtree(screen_dir, ignore_errors=True)
             shutil.rmtree(profile_dir, ignore_errors=True)
             raise RuntimeError(
@@ -582,6 +720,7 @@ class XvncScreenBackend:
                 ],
                 base_env,
                 screen_dir / "dbus.log",
+                slice_name=slice_name,
             )
             processes.append(dbus_proc)
             if await self._wait_for_path(dbus_sock, dbus_proc):
@@ -593,6 +732,7 @@ class XvncScreenBackend:
                     [cfg.at_spi_bus_launcher_bin, "--launch-immediately"],
                     base_env,
                     screen_dir / "at-spi-bus.log",
+                    slice_name=slice_name,
                 )
                 processes.append(at_spi_bus)
                 await asyncio.sleep(0.15)
@@ -600,6 +740,7 @@ class XvncScreenBackend:
                     [cfg.at_spi_registryd_bin, "--use-gnome-session"],
                     base_env,
                     screen_dir / "at-spi-registry.log",
+                    slice_name=slice_name,
                 )
                 processes.append(at_spi_reg)
 
@@ -610,7 +751,11 @@ class XvncScreenBackend:
         ob_cmd = [cfg.openbox_bin]
         if cfg.openbox_config is not None:
             ob_cmd.extend(["--config-file", str(cfg.openbox_config)])
-        processes.append(self._spawn(ob_cmd, ob_env, screen_dir / "openbox.log"))
+        processes.append(
+            self._spawn(
+                ob_cmd, ob_env, screen_dir / "openbox.log", slice_name=slice_name
+            )
+        )
 
         await asyncio.sleep(0.15)
 
@@ -631,7 +776,11 @@ class XvncScreenBackend:
         tint2_cmd = [cfg.tint2_bin]
         if cfg.tint2_config is not None:
             tint2_cmd.extend(["-c", str(cfg.tint2_config)])
-        processes.append(self._spawn(tint2_cmd, base_env, screen_dir / "tint2.log"))
+        processes.append(
+            self._spawn(
+                tint2_cmd, base_env, screen_dir / "tint2.log", slice_name=slice_name
+            )
+        )
 
         return ScreenInstance(
             slot=slot,
@@ -649,6 +798,9 @@ class XvncScreenBackend:
             created_at=time.time(),
             processes=processes,
             xvnc_proc=xvnc_proc,
+            slice_name=slice_name,
+            memory_max=cfg.memory_max if slice_name else None,
+            memory_swap_max=cfg.memory_swap_max if slice_name else None,
             viewer_task=(
                 asyncio.create_task(
                     _run_silent_vnc_viewer(
@@ -669,6 +821,7 @@ class XvncScreenBackend:
             terminate_process(proc, timeout=1.5)
         if screen.xvnc_proc is not None:
             terminate_process(screen.xvnc_proc, timeout=2.0)
+        self._stop_slice(screen.slice_name)
         shutil.rmtree(screen.screen_dir, ignore_errors=True)
         shutil.rmtree(screen.chrome_profile_dir, ignore_errors=True)
 
@@ -685,7 +838,13 @@ class XvncScreenBackend:
         env.update(screen.env)
         if extra_env:
             env.update(extra_env)
-        proc = self._spawn(command, env, screen.screen_dir / "apps.log", cwd=cwd)
+        proc = self._spawn(
+            command,
+            env,
+            screen.screen_dir / "apps.log",
+            cwd=cwd,
+            slice_name=screen.slice_name,
+        )
         screen.app_processes.append(proc)
         return proc.pid
 
@@ -778,6 +937,8 @@ class ScreenManager:
             "idle_ttl_seconds": self.config.idle_ttl,
             "gpu_available": self.backend.gpu_available,
             "render_node": self.backend.render_node,
+            "memory_max": self.config.memory_max,
+            "memory_swap_max": self.config.memory_swap_max,
             "screens": [
                 screen.to_dict(self.config.novnc_base_url)
                 for screen in sorted(
@@ -995,6 +1156,8 @@ class ScreenManager:
                 "height": self.config.height,
                 "gpu_available": self.backend.gpu_available,
                 "render_node": self.backend.render_node,
+                "memory_max": self.config.memory_max,
+                "memory_swap_max": self.config.memory_swap_max,
                 "socket_path": str(self.config.socket_path),
             }
 
@@ -1291,6 +1454,19 @@ def _config_from_args(args: argparse.Namespace) -> DaemonConfig:
         chrome_extra_args=[str(a) for a in data.get("chrome_extra_args", [])],
         openssl_bin=str(data.get("openssl_bin", "openssl")),
         silent_viewer=bool(data.get("silent_viewer", True)),
+        memory_max=(
+            str(data["memory_max"])
+            if "memory_max" in data and data["memory_max"] is not None
+            else (None if "memory_max" in data else DEFAULT_MEMORY_MAX)
+        ),
+        memory_swap_max=(
+            str(data["memory_swap_max"])
+            if "memory_swap_max" in data and data["memory_swap_max"] is not None
+            else (None if "memory_swap_max" in data else DEFAULT_MEMORY_SWAP_MAX)
+        ),
+        systemd_run_bin=str(data.get("systemd_run_bin", "systemd-run")),
+        systemctl_bin=str(data.get("systemctl_bin", "systemctl")),
+        env_bin=str(data.get("env_bin", "env")),
     )
 
 

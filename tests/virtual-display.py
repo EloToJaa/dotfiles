@@ -337,6 +337,55 @@ for line in sys.stdin:
         await server.stop()
 
 
+def test_systemd_slice_wrapping() -> None:
+    cmd, env = daemon.wrap_in_systemd_slice(
+        ["chromium", "--new-window"],
+        {
+            "DISPLAY": ":100",
+            "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/vd/d100/dbus.sock",
+        },
+        "virtual_display-d100.slice",
+        systemd_run_bin="/bin/systemd-run",
+        env_bin="/bin/env",
+        host_dbus_address="unix:path=/run/user/1000/bus",
+    )
+    assert cmd[:6] == [
+        "/bin/systemd-run",
+        "--user",
+        "--scope",
+        "--quiet",
+        "--collect",
+        "--slice=virtual_display-d100.slice",
+    ]
+    assert "--" in cmd
+    after = cmd[cmd.index("--") + 1 :]
+    assert after == [
+        "/bin/env",
+        "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/vd/d100/dbus.sock",
+        "chromium",
+        "--new-window",
+    ]
+    # systemd-run itself sees the host user D-Bus so it can talk to systemd --user
+    assert env["DBUS_SESSION_BUS_ADDRESS"] == "unix:path=/run/user/1000/bus"
+    assert env["DISPLAY"] == ":100"
+
+    # Without a slice, command and env pass through untouched
+    plain_cmd, plain_env = daemon.wrap_in_systemd_slice(
+        ["openbox"],
+        {"DISPLAY": ":100"},
+        None,
+        systemd_run_bin="/bin/systemd-run",
+        env_bin="/bin/env",
+    )
+    assert plain_cmd == ["openbox"]
+    assert plain_env == {"DISPLAY": ":100"}
+
+    # Defaults match 6G RAM / 1G swap per screen
+    cfg = daemon.DaemonConfig(runtime_dir=Path("/tmp/x"), socket_path=Path("/tmp/x/s"))
+    assert cfg.memory_max == "6G"
+    assert cfg.memory_swap_max == "1G"
+
+
 def test_openbox_and_tint2_configs() -> None:
     tint2 = (VD_DIR / "tint2rc").read_text()
     assert "task_icon = 0" in tint2
@@ -351,6 +400,7 @@ def test_openbox_and_tint2_configs() -> None:
 
 
 def main() -> int:
+    test_systemd_slice_wrapping()
     test_openbox_and_tint2_configs()
     asyncio.run(test_multi_screen_isolation_and_cap())
     asyncio.run(test_socket_disconnect_and_mcp_wrapper())

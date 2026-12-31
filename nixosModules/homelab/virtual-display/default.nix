@@ -30,6 +30,9 @@ in {
       }
     ];
 
+    # Keep /tmp on disk so concurrent agent screens and browser caches don't exhaust RAM.
+    boot.tmp.useTmpfs = lib.mkDefault false;
+
     # Password protects the web client; Xvnc instances only listen on localhost.
     home-manager.users.${username}.modules.ai.virtual-display.vnc = {
       passwordFile = config.clan.core.vars.generators.${cfg.name}.files.rfbauth.path;

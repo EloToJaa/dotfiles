@@ -62,6 +62,11 @@
     chrome_extra_args = cfg.chrome.extraArgs;
     openssl_bin = lib.getExe pkgs.openssl;
     silent_viewer = true;
+    memory_max = cfg.memory.max;
+    memory_swap_max = cfg.memory.swapMax;
+    systemd_run_bin = "${pkgs.systemd}/bin/systemd-run";
+    systemctl_bin = "${pkgs.systemd}/bin/systemctl";
+    env_bin = lib.getExe' pkgs.coreutils "env";
   };
 
   virtual_display_cli = pkgs.writeShellScriptBin "virtual-display" ''
@@ -104,6 +109,18 @@ in {
       type = lib.types.int;
       default = 1800;
       description = "Seconds a private screen remains alive after its last client disconnects.";
+    };
+    memory = {
+      max = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = "6G";
+        description = "Per-screen systemd cgroup v2 MemoryMax limit so a runaway browser only kills its own screen. Set null to disable.";
+      };
+      swapMax = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = "1G";
+        description = "Per-screen systemd cgroup v2 MemorySwapMax limit. Set null to disable.";
+      };
     };
     gpu.enable = lib.mkOption {
       type = lib.types.bool;

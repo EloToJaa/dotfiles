@@ -140,8 +140,11 @@
           const gpu = data.gpu_available
             ? `GPU (${data.render_node})`
             : "Software rendering";
+          const memCap = data.memory_max
+            ? ` · cap ${data.memory_max} RAM${data.memory_swap_max ? ` / ${data.memory_swap_max} swap` : ""}`
+            : "";
           document.getElementById("summary").textContent =
-            `${screens.length} / ${data.max_screens} screens · ${gpu}`;
+            `${screens.length} / ${data.max_screens} screens · ${gpu}${memCap}`;
 
           const container = document.getElementById("content");
           if (screens.length === 0) {
