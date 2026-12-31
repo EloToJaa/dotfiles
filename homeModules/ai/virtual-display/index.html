@@ -140,6 +140,61 @@
         return `expires in ${m}m ${String(r).padStart(2, "0")}s`;
       }
 
+      const cardsByKey = new Map();
+
+      function createCard(key) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.screenKey = key;
+
+        const head = document.createElement("div");
+        head.className = "card-head";
+        const displayEl = document.createElement("span");
+        displayEl.className = "display-id";
+        const badgeEl = document.createElement("span");
+        badgeEl.className = "badge";
+        head.append(displayEl, badgeEl);
+
+        const sessionEl = document.createElement("div");
+        sessionEl.className = "kv";
+        const metaEl = document.createElement("div");
+        metaEl.className = "kv";
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const openLink = document.createElement("a");
+        openLink.className = "open-btn";
+        openLink.textContent = "Open in noVNC";
+        openLink.dataset.focusKey = `${key}:open`;
+        const viewLink = document.createElement("a");
+        viewLink.className = "open-btn secondary";
+        viewLink.textContent = "View only";
+        viewLink.dataset.focusKey = `${key}:view`;
+        actions.append(openLink, viewLink);
+
+        card.append(head, sessionEl, metaEl, actions);
+        return { card, displayEl, badgeEl, sessionEl, metaEl, openLink, viewLink };
+      }
+
+      function updateCard(entry, s) {
+        const statusClass = s.status === "active" ? "active" : "idle";
+        const href = `vnc.html?autoconnect=1&resize=scale&path=${encodeURIComponent(
+          `websockify?token=${s.token}`
+        )}`;
+        const viewOnlyHref = `${href}&view_only=1`;
+        entry.displayEl.textContent = String(s.display ?? "");
+        entry.badgeEl.className = `badge ${statusClass}`;
+        entry.badgeEl.textContent = String(s.status ?? "");
+        entry.sessionEl.textContent = `session: ${String(s.session_id ?? "")}`;
+        entry.metaEl.textContent = `${s.width}x${s.height} · ${s.gpu ? "GPU" : "CPU"} · ${formatTtl(s.expires_in_seconds)}`;
+        if (entry.openLink.getAttribute("href") !== href) {
+          entry.openLink.href = href;
+        }
+        if (entry.viewLink.getAttribute("href") !== viewOnlyHref) {
+          entry.viewLink.href = viewOnlyHref;
+        }
+      }
+
       async function refresh() {
         try {
           const res = await fetch("/screens.json", { cache: "no-store" });
@@ -157,36 +212,63 @@
 
           const container = document.getElementById("content");
           if (screens.length === 0) {
-            container.innerHTML =
-              '<div class="empty">No active agent screens. A private display starts automatically when an AI session uses the desktop MCP server.</div>';
+            cardsByKey.clear();
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent =
+              "No active agent screens. A private display starts automatically when an AI session uses the desktop MCP server.";
+            container.replaceChildren(empty);
             return;
           }
 
-          const grid = document.createElement("div");
-          grid.className = "grid";
-          for (const s of screens) {
-            const card = document.createElement("div");
-            card.className = "card";
-            const statusClass = s.status === "active" ? "active" : "idle";
-            const href = `vnc.html?autoconnect=1&resize=scale&path=${encodeURIComponent(
-              `websockify?token=${s.token}`
-            )}`;
-            const viewOnlyHref = `${href}&view_only=1`;
-            card.innerHTML = `
-              <div class="card-head">
-                <span class="display-id">${s.display}</span>
-                <span class="badge ${statusClass}">${s.status}</span>
-              </div>
-              <div class="kv">session: ${s.session_id}</div>
-              <div class="kv">${s.width}x${s.height} · ${s.gpu ? "GPU" : "CPU"} · ${formatTtl(s.expires_in_seconds)}</div>
-              <div class="actions">
-                <a class="open-btn" href="${href}">Open in noVNC</a>
-                <a class="open-btn secondary" href="${viewOnlyHref}">View only</a>
-              </div>
-            `;
-            grid.appendChild(card);
+          const activeFocusKey =
+            document.activeElement &&
+            container.contains(document.activeElement) &&
+            document.activeElement.dataset
+              ? document.activeElement.dataset.focusKey
+              : null;
+
+          let grid = container.firstElementChild;
+          if (!grid || !grid.classList.contains("grid")) {
+            grid = document.createElement("div");
+            grid.className = "grid";
+            container.replaceChildren(grid);
           }
-          container.replaceChildren(grid);
+
+          const liveKeys = new Set();
+          for (let i = 0; i < screens.length; i++) {
+            const s = screens[i];
+            const key = String(s.instance_id || s.token || s.display);
+            liveKeys.add(key);
+            let entry = cardsByKey.get(key);
+            if (!entry) {
+              entry = createCard(key);
+              cardsByKey.set(key, entry);
+            }
+            updateCard(entry, s);
+            const currentAtIndex = grid.children[i];
+            if (currentAtIndex !== entry.card) {
+              grid.insertBefore(entry.card, currentAtIndex || null);
+            }
+          }
+
+          for (const [key, entry] of cardsByKey.entries()) {
+            if (!liveKeys.has(key)) {
+              entry.card.remove();
+              cardsByKey.delete(key);
+            }
+          }
+
+          if (
+            activeFocusKey &&
+            (!document.activeElement ||
+              !container.contains(document.activeElement))
+          ) {
+            const target = grid.querySelector(
+              `[data-focus-key="${CSS.escape(activeFocusKey)}"]`
+            );
+            if (target) target.focus();
+          }
         } catch (err) {
           document.getElementById("summary").textContent =
             `Error loading screens: ${err.message}`;

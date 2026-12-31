@@ -212,6 +212,11 @@ class DaemonLease:
         self._sock: socket.socket | None = None
         self._rfile: Any = None
         self._lock = threading.Lock()
+        self.generation: int = 0
+
+    @property
+    def is_connected(self) -> bool:
+        return self._sock is not None
 
     def _ensure_connected(self) -> None:
         if self._sock is not None:
@@ -221,6 +226,7 @@ class DaemonLease:
         sock.connect(str(self.socket_path))
         self._sock = sock
         self._rfile = sock.makefile("rb")
+        self.generation += 1
 
     def request(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
@@ -273,8 +279,10 @@ class DesktopMcpProxy:
         self.extra_env = dict(extra_env or {})
 
         self._lease = DaemonLease(socket_path)
+        self._lease_generation: int = -1
         self._screen: dict[str, Any] | None = None
         self._backend: subprocess.Popen[bytes] | None = None
+        self._backend_identity: tuple[Any, ...] | None = None
         self._init_request: dict[str, Any] | None = None
         self._initialized_sent = False
         self._cached_init_result: dict[str, Any] | None = None
@@ -391,16 +399,66 @@ class DesktopMcpProxy:
                 except subprocess.SubprocessError:
                     pass
 
+    @staticmethod
+    def _screen_identity(screen: dict[str, Any]) -> tuple[Any, ...]:
+        return (
+            screen.get("instance_id"),
+            screen.get("display"),
+            screen.get("session_id"),
+        )
+
+    def _invalidate_backend(self) -> None:
+        self._stop_proc(self._backend)
+        self._backend = None
+        self._backend_identity = None
+
+    def _sync_screen_from_response(
+        self, expected_screen: dict[str, Any], returned_screen: Any
+    ) -> dict[str, Any]:
+        if not isinstance(returned_screen, dict):
+            return expected_screen
+        if self._screen_identity(returned_screen) != self._screen_identity(
+            expected_screen
+        ):
+            self._invalidate_backend()
+            self._screen = None
+            return self._ensure_screen(
+                str(returned_screen.get("session_id") or self.session_id)
+            )
+        self._screen = returned_screen
+        return returned_screen
+
     def _ensure_screen(self, session_id: str | None = None) -> dict[str, Any]:
         target_sid = (session_id or "").strip() or self.session_id
-        if self._screen is not None and target_sid == self.session_id:
-            return self._screen
+        if (
+            self._screen is not None
+            and target_sid == self.session_id
+            and self._lease.is_connected
+            and self._lease.generation == self._lease_generation
+        ):
+            try:
+                check = self._lease.request(
+                    {"op": "get", "session_id": self.session_id}
+                )
+            except RuntimeError:
+                check = {"ok": False}
+            if (
+                check.get("ok")
+                and isinstance(check.get("screen"), dict)
+                and self._lease.generation == self._lease_generation
+                and self._screen_identity(check["screen"])
+                == self._screen_identity(self._screen)
+            ):
+                self._screen = check["screen"]
+                return self._screen
+            self._invalidate_backend()
+            self._screen = None
 
         if self._screen is not None and target_sid != self.session_id:
-            self._stop_proc(self._backend)
-            self._backend = None
+            self._invalidate_backend()
             self._lease.close()
             self._screen = None
+            self._lease_generation = -1
 
         self.session_id = target_sid
         resp = self._lease.request(
@@ -409,14 +467,26 @@ class DesktopMcpProxy:
         if not resp.get("ok"):
             raise RuntimeError(str(resp.get("error") or "failed to acquire screen"))
         screen = resp["screen"]
+        if (
+            self._backend_identity is not None
+            and self._screen_identity(screen) != self._backend_identity
+        ):
+            self._invalidate_backend()
         self.session_id = str(screen["session_id"])
         self._screen = screen
+        self._lease_generation = self._lease.generation
         return screen
 
     def _ensure_backend(self) -> subprocess.Popen[bytes]:
         screen = self._ensure_screen()
-        if self._backend is not None and self._backend.poll() is None:
+        identity = self._screen_identity(screen)
+        if (
+            self._backend is not None
+            and self._backend.poll() is None
+            and self._backend_identity == identity
+        ):
             return self._backend
+        self._invalidate_backend()
 
         env = os.environ.copy()
         env["COMPUTER_USE_LINUX_INDICATOR"] = "0"
@@ -453,6 +523,7 @@ class DesktopMcpProxy:
             proc, {"jsonrpc": "2.0", "method": "notifications/initialized"}
         )
         self._backend = proc
+        self._backend_identity = identity
         return proc
 
     def _handle_custom_tool(
@@ -481,6 +552,7 @@ class DesktopMcpProxy:
                     {"error": resp.get("error", "failed to launch Chrome")},
                     is_error=True,
                 )
+            screen = self._sync_screen_from_response(screen, resp.get("screen"))
             return json_tool_result(
                 {
                     "pid": resp.get("pid"),
@@ -515,6 +587,7 @@ class DesktopMcpProxy:
                     {"error": resp.get("error", "failed to launch app")},
                     is_error=True,
                 )
+            screen = self._sync_screen_from_response(screen, resp.get("screen"))
             return json_tool_result(
                 {
                     "pid": resp.get("pid"),
@@ -532,13 +605,13 @@ class DesktopMcpProxy:
                     {"closed": False, "reason": "no private screen allocated yet"}
                 )
             sid = str(self._screen["session_id"])
-            self._stop_proc(self._backend)
-            self._backend = None
+            self._invalidate_backend()
             try:
                 resp = self._lease.request({"op": "release", "session_id": sid})
             finally:
                 self._lease.close()
                 self._screen = None
+                self._lease_generation = -1
             return json_tool_result(
                 {"closed": bool(resp.get("released")), "session_id": sid}
             )

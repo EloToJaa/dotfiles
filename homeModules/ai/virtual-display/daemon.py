@@ -101,36 +101,60 @@ def display_socket_in_use(display_num: int) -> bool:
     return False
 
 
+def _pgid_alive(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
 def terminate_process(proc: subprocess.Popen[Any], timeout: float = 2.0) -> None:
-    if proc.poll() is not None:
+    pgid = proc.pid
+    proc.poll()
+    if proc.returncode is not None and not _pgid_alive(pgid):
         return
     try:
-        os.killpg(proc.pid, signal.SIGTERM)
+        os.killpg(pgid, signal.SIGTERM)
     except ProcessLookupError:
+        proc.poll()
         return
     except OSError:
-        try:
-            proc.terminate()
-        except OSError:
-            return
+        if proc.poll() is None:
+            try:
+                proc.terminate()
+            except OSError:
+                return
     deadline = time.monotonic() + timeout
-    while proc.poll() is None and time.monotonic() < deadline:
+    while time.monotonic() < deadline:
+        proc.poll()
+        if proc.returncode is not None and not _pgid_alive(pgid):
+            return
         time.sleep(0.05)
-    if proc.poll() is not None:
+    proc.poll()
+    if proc.returncode is not None and not _pgid_alive(pgid):
         return
     try:
-        os.killpg(proc.pid, signal.SIGKILL)
+        os.killpg(pgid, signal.SIGKILL)
     except ProcessLookupError:
-        return
+        pass
     except OSError:
-        try:
-            proc.kill()
-        except OSError:
-            return
+        if proc.poll() is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
     try:
         proc.wait(timeout=1.0)
     except subprocess.SubprocessError:
         pass
+    kill_deadline = time.monotonic() + 0.5
+    while _pgid_alive(pgid) and time.monotonic() < kill_deadline:
+        time.sleep(0.02)
 
 
 @dataclass
@@ -188,6 +212,7 @@ class ScreenInstance:
     chrome_profile_dir: Path
     env: dict[str, str]
     created_at: float
+    instance_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     active_clients: int = 0
     disconnected_at: float | None = None
     expires_at: float | None = None
@@ -227,6 +252,7 @@ class ScreenInstance:
         )
         return {
             "slot": self.slot,
+            "instance_id": self.instance_id,
             "session_id": self.session_id,
             "display": self.display,
             "display_number": self.display_number,
@@ -572,7 +598,13 @@ class XvncScreenBackend:
             "-desktop",
             f"Agent :{display_number} ({session_id[:24]})",
         ]
-        if cfg.vnc_password_file is not None and cfg.vnc_password_file.exists():
+        if cfg.vnc_password_file is not None:
+            if not cfg.vnc_password_file.is_file() or not os.access(
+                cfg.vnc_password_file, os.R_OK
+            ):
+                raise RuntimeError(
+                    f"Configured VNC password file is missing or unreadable: {cfg.vnc_password_file}"
+                )
             cmd.extend(
                 [
                     "-SecurityTypes",
@@ -691,12 +723,16 @@ class XvncScreenBackend:
                 display_number, vnc_port, session_id, xvnc_log, None, slice_name
             )
         if xvnc_proc is None:
+            log_tail = ""
+            if xvnc_log.is_file():
+                try:
+                    log_tail = xvnc_log.read_text(errors="replace")[-2000:].strip()
+                except OSError:
+                    log_tail = ""
             self._stop_slice(slice_name)
-            shutil.rmtree(screen_dir, ignore_errors=True)
             shutil.rmtree(profile_dir, ignore_errors=True)
-            raise RuntimeError(
-                f"Failed to start Xvnc on :{display_number}; check {xvnc_log}"
-            )
+            detail = f": {log_tail}" if log_tail else f"; check {xvnc_log}"
+            raise RuntimeError(f"Failed to start Xvnc on :{display_number}{detail}")
 
         display = f":{display_number}"
         screen_env: dict[str, str] = {
@@ -713,23 +749,27 @@ class XvncScreenBackend:
         base_env = os.environ.copy()
         base_env.update(screen_env)
 
-        if cfg.accessibility:
-            dbus_sock = screen_dir / "dbus.sock"
-            dbus_addr = f"unix:path={dbus_sock}"
-            dbus_proc = self._spawn(
-                [
-                    cfg.dbus_daemon_bin,
-                    "--session",
-                    "--nofork",
-                    "--nopidfile",
-                    f"--address={dbus_addr}",
-                ],
-                base_env,
-                screen_dir / "dbus.log",
-                slice_name=slice_name,
-            )
-            processes.append(dbus_proc)
-            if await self._wait_for_path(dbus_sock, dbus_proc):
+        try:
+            if cfg.accessibility:
+                dbus_sock = screen_dir / "dbus.sock"
+                dbus_addr = f"unix:path={dbus_sock}"
+                dbus_proc = self._spawn(
+                    [
+                        cfg.dbus_daemon_bin,
+                        "--session",
+                        "--nofork",
+                        "--nopidfile",
+                        f"--address={dbus_addr}",
+                    ],
+                    base_env,
+                    screen_dir / "dbus.log",
+                    slice_name=slice_name,
+                )
+                processes.append(dbus_proc)
+                if not await self._wait_for_path(dbus_sock, dbus_proc):
+                    raise RuntimeError(
+                        f"Isolated D-Bus daemon failed to become ready for {display}"
+                    )
                 screen_env["DBUS_SESSION_BUS_ADDRESS"] = dbus_addr
                 screen_env["GTK_A11Y"] = "atspi"
                 screen_env["QT_LINUX_ACCESSIBILITY_ALWAYS_ON"] = "1"
@@ -750,43 +790,53 @@ class XvncScreenBackend:
                 )
                 processes.append(at_spi_reg)
 
-        ob_env = base_env.copy()
-        if cfg.openbox_data_dir is not None:
-            existing_xdg = ob_env.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share")
-            ob_env["XDG_DATA_DIRS"] = f"{cfg.openbox_data_dir}:{existing_xdg}"
-        ob_cmd = [cfg.openbox_bin]
-        if cfg.openbox_config is not None:
-            ob_cmd.extend(["--config-file", str(cfg.openbox_config)])
-        processes.append(
-            self._spawn(
-                ob_cmd, ob_env, screen_dir / "openbox.log", slice_name=slice_name
-            )
-        )
-
-        await asyncio.sleep(0.15)
-
-        if cfg.wallpaper is not None and cfg.wallpaper.exists():
-            try:
-                subprocess.run(
-                    [cfg.feh_bin, "--no-fehbg", "--bg-fill", str(cfg.wallpaper)],
-                    env=base_env,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=5,
-                    check=False,
+            ob_env = base_env.copy()
+            if cfg.openbox_data_dir is not None:
+                existing_xdg = ob_env.get(
+                    "XDG_DATA_DIRS", "/usr/local/share:/usr/share"
                 )
-            except (OSError, subprocess.SubprocessError):
-                pass
-
-        tint2_cmd = [cfg.tint2_bin]
-        if cfg.tint2_config is not None:
-            tint2_cmd.extend(["-c", str(cfg.tint2_config)])
-        processes.append(
-            self._spawn(
-                tint2_cmd, base_env, screen_dir / "tint2.log", slice_name=slice_name
+                ob_env["XDG_DATA_DIRS"] = f"{cfg.openbox_data_dir}:{existing_xdg}"
+            ob_cmd = [cfg.openbox_bin]
+            if cfg.openbox_config is not None:
+                ob_cmd.extend(["--config-file", str(cfg.openbox_config)])
+            processes.append(
+                self._spawn(
+                    ob_cmd, ob_env, screen_dir / "openbox.log", slice_name=slice_name
+                )
             )
-        )
+
+            await asyncio.sleep(0.15)
+
+            if cfg.wallpaper is not None and cfg.wallpaper.exists():
+                try:
+                    subprocess.run(
+                        [cfg.feh_bin, "--no-fehbg", "--bg-fill", str(cfg.wallpaper)],
+                        env=base_env,
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=5,
+                        check=False,
+                    )
+                except (OSError, subprocess.SubprocessError):
+                    pass
+
+            tint2_cmd = [cfg.tint2_bin]
+            if cfg.tint2_config is not None:
+                tint2_cmd.extend(["-c", str(cfg.tint2_config)])
+            processes.append(
+                self._spawn(
+                    tint2_cmd, base_env, screen_dir / "tint2.log", slice_name=slice_name
+                )
+            )
+        except BaseException:
+            for proc in reversed(processes):
+                terminate_process(proc, timeout=1.5)
+            terminate_process(xvnc_proc, timeout=2.0)
+            self._stop_slice(slice_name)
+            shutil.rmtree(screen_dir, ignore_errors=True)
+            shutil.rmtree(profile_dir, ignore_errors=True)
+            raise
 
         return ScreenInstance(
             slot=slot,
@@ -896,6 +946,7 @@ class ScreenManager:
         self._lock = asyncio.Lock()
         self._screens_by_session: dict[str, ScreenInstance] = {}
         self._reserved_slots: set[int] = set()
+        self._pending_startups: dict[str, asyncio.Future[ScreenInstance]] = {}
         self.tokens_dir = config.runtime_dir / "tokens"
         self.web_dir = config.runtime_dir / "web"
 
@@ -999,75 +1050,107 @@ class ScreenManager:
         hold: bool = True,
     ) -> ScreenInstance:
         sid = (session_id or "").strip() or uuid.uuid4().hex[:12]
-        evicted: ScreenInstance | None = None
-        stale: ScreenInstance | None = None
-        slot: int | None = None
 
-        async with self._lock:
-            existing = self._screens_by_session.get(sid)
-            if existing is not None:
-                if existing.is_alive():
-                    if hold:
-                        existing.active_clients += 1
-                        existing.disconnected_at = None
-                        existing.expires_at = None
-                    elif existing.active_clients == 0:
-                        existing.expires_at = time.time() + self.config.idle_ttl
-                    self._write_screens_manifest()
-                    return existing
-                stale = self._screens_by_session.pop(sid)
-                self._remove_token(stale)
+        while True:
+            evicted: ScreenInstance | None = None
+            stale: ScreenInstance | None = None
+            slot: int | None = None
+            pending_fut: asyncio.Future[ScreenInstance] | None = None
+            startup_fut: asyncio.Future[ScreenInstance] | None = None
 
-            slot = self._find_free_slot_locked()
-            if slot is None:
-                evicted = self._evict_oldest_idle_locked()
+            async with self._lock:
+                pending_fut = self._pending_startups.get(sid)
+                if pending_fut is None:
+                    existing = self._screens_by_session.get(sid)
+                    if existing is not None:
+                        if existing.is_alive():
+                            if hold:
+                                existing.active_clients += 1
+                                existing.disconnected_at = None
+                                existing.expires_at = None
+                            elif existing.active_clients == 0:
+                                existing.expires_at = time.time() + self.config.idle_ttl
+                            self._write_screens_manifest()
+                            return existing
+                        stale = self._screens_by_session.pop(sid)
+                        self._remove_token(stale)
+                        self._reserved_slots.add(stale.slot)
+                        self._write_screens_manifest()
+                    else:
+                        slot = self._find_free_slot_locked()
+                        if slot is None:
+                            evicted = self._evict_oldest_idle_locked()
+                            if evicted is not None:
+                                slot = evicted.slot
+                        if slot is None:
+                            raise RuntimeError(
+                                f"Maximum screen limit ({self.config.max_screens}) reached"
+                            )
+                        self._reserved_slots.add(slot)
+                        startup_fut = asyncio.get_running_loop().create_future()
+                        self._pending_startups[sid] = startup_fut
+
+            if pending_fut is not None:
+                await asyncio.shield(pending_fut)
+                continue
+
+            if stale is not None:
+                self._cancel_viewer(stale)
+                try:
+                    await asyncio.to_thread(self._destroy_screen_sync, stale)
+                finally:
+                    async with self._lock:
+                        self._reserved_slots.discard(stale.slot)
+                continue
+
+            assert slot is not None and startup_fut is not None
+            try:
                 if evicted is not None:
-                    slot = evicted.slot
-            if slot is None:
-                raise RuntimeError(
-                    f"Maximum screen limit ({self.config.max_screens}) reached"
+                    self._cancel_viewer(evicted)
+                    await asyncio.to_thread(self._destroy_screen_sync, evicted)
+
+                display_number = self.config.base_display + slot
+                vnc_port = self.config.base_vnc_port + slot
+                screen = await self.backend.start_screen(
+                    slot, sid, display_number, vnc_port
                 )
-            self._reserved_slots.add(slot)
+            except BaseException as exc:
+                async with self._lock:
+                    self._reserved_slots.discard(slot)
+                    self._pending_startups.pop(sid, None)
+                    if not startup_fut.done():
+                        startup_fut.set_exception(exc)
+                        startup_fut.exception()
+                    self._write_screens_manifest()
+                raise
 
-        if stale is not None:
-            self._cancel_viewer(stale)
-            await asyncio.to_thread(self._destroy_screen_sync, stale)
-        if evicted is not None:
-            self._cancel_viewer(evicted)
-            await asyncio.to_thread(self._destroy_screen_sync, evicted)
-
-        display_number = self.config.base_display + slot
-        vnc_port = self.config.base_vnc_port + slot
-        try:
-            screen = await self.backend.start_screen(
-                slot, sid, display_number, vnc_port
-            )
-        except Exception:
             async with self._lock:
                 self._reserved_slots.discard(slot)
+                if hold:
+                    screen.active_clients = 1
+                    screen.disconnected_at = None
+                    screen.expires_at = None
+                else:
+                    now = time.time()
+                    screen.active_clients = 0
+                    screen.disconnected_at = now
+                    screen.expires_at = now + self.config.idle_ttl
+                self._screens_by_session[sid] = screen
+                self._write_token(screen)
                 self._write_screens_manifest()
-            raise
+                self._pending_startups.pop(sid, None)
+                if not startup_fut.done():
+                    startup_fut.set_result(screen)
+                return screen
 
-        async with self._lock:
-            self._reserved_slots.discard(slot)
-            if hold:
-                screen.active_clients = 1
-                screen.disconnected_at = None
-                screen.expires_at = None
-            else:
-                now = time.time()
-                screen.active_clients = 0
-                screen.disconnected_at = now
-                screen.expires_at = now + self.config.idle_ttl
-            self._screens_by_session[sid] = screen
-            self._write_token(screen)
-            self._write_screens_manifest()
-            return screen
-
-    async def disconnect_client(self, session_id: str) -> None:
+    async def disconnect_client(
+        self, session_id: str, instance_id: str | None = None
+    ) -> None:
         async with self._lock:
             screen = self._screens_by_session.get(session_id)
             if screen is None:
+                return
+            if instance_id is not None and screen.instance_id != instance_id:
                 return
             screen.active_clients = max(0, screen.active_clients - 1)
             if screen.active_clients == 0:
@@ -1082,9 +1165,14 @@ class ScreenManager:
             if screen is None:
                 return False
             self._remove_token(screen)
+            self._reserved_slots.add(screen.slot)
             self._write_screens_manifest()
         self._cancel_viewer(screen)
-        await asyncio.to_thread(self._destroy_screen_sync, screen)
+        try:
+            await asyncio.to_thread(self._destroy_screen_sync, screen)
+        finally:
+            async with self._lock:
+                self._reserved_slots.discard(screen.slot)
         return True
 
     async def get(
@@ -1182,11 +1270,16 @@ class ScreenManager:
                 if dead or expired:
                     to_remove.append(self._screens_by_session.pop(sid))
                     self._remove_token(screen)
+                    self._reserved_slots.add(screen.slot)
             if to_remove:
                 self._write_screens_manifest()
         for screen in to_remove:
             self._cancel_viewer(screen)
-            await asyncio.to_thread(self._destroy_screen_sync, screen)
+            try:
+                await asyncio.to_thread(self._destroy_screen_sync, screen)
+            finally:
+                async with self._lock:
+                    self._reserved_slots.discard(screen.slot)
         return [screen.session_id for screen in to_remove]
 
     async def shutdown_all(self) -> None:
@@ -1209,6 +1302,7 @@ class DaemonServer:
         self._server: asyncio.AbstractServer | None = None
         self._reaper_task: asyncio.Task[None] | None = None
         self._stop_event = asyncio.Event()
+        self._clients: set[asyncio.StreamWriter] = set()
 
     async def start(self) -> None:
         self.manager.prepare_runtime()
@@ -1238,7 +1332,8 @@ class DaemonServer:
     async def _handle_client(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
-        held_sessions: list[str] = []
+        held_sessions: list[tuple[str, str]] = []
+        self._clients.add(writer)
         try:
             while True:
                 raw = await reader.readline()
@@ -1261,8 +1356,9 @@ class DaemonServer:
         except (ConnectionResetError, BrokenPipeError):
             pass
         finally:
-            for sid in held_sessions:
-                await self.manager.disconnect_client(sid)
+            self._clients.discard(writer)
+            for sid, inst_id in held_sessions:
+                await self.manager.disconnect_client(sid, instance_id=inst_id)
             writer.close()
             try:
                 await writer.wait_closed()
@@ -1270,7 +1366,7 @@ class DaemonServer:
                 pass
 
     async def _dispatch(
-        self, req: dict[str, Any], held_sessions: list[str]
+        self, req: dict[str, Any], held_sessions: list[tuple[str, str]]
     ) -> dict[str, Any]:
         op = req.get("op")
         try:
@@ -1280,7 +1376,7 @@ class DaemonServer:
                 sid = str(raw_sid) if raw_sid is not None else None
                 screen = await self.manager.acquire(session_id=sid, hold=hold)
                 if hold:
-                    held_sessions.append(screen.session_id)
+                    held_sessions.append((screen.session_id, screen.instance_id))
                 return {
                     "ok": True,
                     "screen": screen.to_dict(self.manager.config.novnc_base_url),
@@ -1303,7 +1399,7 @@ class DaemonServer:
                 }
             if op == "launch_chrome":
                 sid = req.get("session_id") or (
-                    held_sessions[-1] if held_sessions else None
+                    held_sessions[-1][0] if held_sessions else None
                 )
                 if not sid:
                     return {"ok": False, "error": "session_id is required"}
@@ -1323,7 +1419,7 @@ class DaemonServer:
                 }
             if op == "launch":
                 sid = req.get("session_id") or (
-                    held_sessions[-1] if held_sessions else None
+                    held_sessions[-1][0] if held_sessions else None
                 )
                 if not sid:
                     return {"ok": False, "error": "session_id is required"}
@@ -1354,14 +1450,15 @@ class DaemonServer:
                 }
             if op == "release":
                 sid = req.get("session_id") or (
-                    held_sessions[-1] if held_sessions else None
+                    held_sessions[-1][0] if held_sessions else None
                 )
                 if not sid:
                     return {"ok": False, "error": "session_id is required"}
                 sid_str = str(sid)
                 released = await self.manager.release(sid_str)
-                while sid_str in held_sessions:
-                    held_sessions.remove(sid_str)
+                held_sessions[:] = [
+                    entry for entry in held_sessions if entry[0] != sid_str
+                ]
                 return {"ok": True, "released": released}
             if op == "ping":
                 return {"ok": True, "pong": True}
@@ -1379,6 +1476,8 @@ class DaemonServer:
                 pass
         if self._server is not None:
             self._server.close()
+            for writer in list(self._clients):
+                writer.close()
             await self._server.wait_closed()
         await self.manager.shutdown_all()
         self.manager.config.socket_path.unlink(missing_ok=True)
