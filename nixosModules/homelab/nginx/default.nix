@@ -200,7 +200,7 @@ in {
             extraDomainNames = ["*.${domain}"];
             dnsProvider = "cloudflare";
             dnsResolver = "1.1.1.1:53";
-            dnsPropagationCheck = true;
+            dnsAuthoritativePropagationCheck = true;
             credentialFiles = {
               CF_DNS_API_TOKEN_FILE = config.clan.core.vars.generators.cloudflare.files.apitoken.path;
             };

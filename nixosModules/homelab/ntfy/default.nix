@@ -21,22 +21,13 @@
   };
   domain = "${cfg.domainName}.${homelab.baseDomain}";
 in {
-  options.modules.homelab.ntfy =
-    service.options
-    // {
-      group = lib.mkOption {
-        type = lib.types.str;
-        default = homelab.groups.main;
-      };
-    };
+  options.modules.homelab.ntfy = service.options;
   config = lib.mkMerge [
     service.config
     (lib.mkIf cfg.enable {
       services.ntfy-sh = {
-        inherit (cfg) group;
         enable = true;
         package = pkgs.unstable.ntfy-sh;
-        user = cfg.name;
         settings = {
           listen-http = "0.0.0.0:${toString cfg.port}";
           cache-file = "${cfg.dataDir}/cache.db";
@@ -74,12 +65,6 @@ in {
 
           systemctl start ntfy-sh.service
         '';
-      };
-
-      users.users.${cfg.name} = {
-        isSystemUser = true;
-        description = cfg.name;
-        group = lib.mkForce cfg.group;
       };
     })
   ];

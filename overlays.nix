@@ -7,11 +7,7 @@
       yamtrack-src = inputs.yamtrack;
     };
 
-  modifiedPackages = final: prev: {
-    # 26.05's cloud-hypervisor 53.1 is marked insecure (GHSA-v7p5-939x-236r),
-    # and the libvirtd module pulls it into virtchd.service unconditionally.
-    cloud-hypervisor = final.unstable.cloud-hypervisor;
-
+  modifiedPackages = _final: prev: {
     jellyfin-web = prev.unstable.jellyfin-web.overrideAttrs {
       installPhase = ''
         runHook preInstall

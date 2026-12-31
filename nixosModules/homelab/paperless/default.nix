@@ -60,8 +60,6 @@ in {
         user = cfg.name;
         environmentFile = config.clan.core.vars.generators."${cfg.name}-env".files.env.path;
         settings = {
-          # Paperless 3 removed NLTK; the stable NixOS module still defaults to enabling it.
-          PAPERLESS_ENABLE_NLTK = false;
           PAPERLESS_ALLOWED_HOSTS = "127.0.0.1";
           PAPERLESS_DBENGINE = "postgresql";
           PAPERLESS_DBHOST = "127.0.0.1";
@@ -87,15 +85,6 @@ in {
       systemd.services.paperless.serviceConfig = {
         Group = lib.mkForce cfg.group;
       };
-      # The upstream web startup script replaces the clan vars key with a generated file,
-      # so web uploads fail HMAC verification in the Celery worker.
-      systemd.services.paperless-web.script = lib.mkForce ''
-        if [[ -z "$PAPERLESS_SECRET_KEY" ]]; then
-          echo "PAPERLESS_SECRET_KEY is empty, refusing to start."
-          exit 1
-        fi
-        exec ${lib.getExe config.services.paperless.package.python.pkgs.granian} --interface asginl --ws "paperless.asgi:application"
-      '';
       systemd.tmpfiles.rules = [
         "d ${cfg.dataDir} 750 ${cfg.name} ${cfg.group} - -"
       ];
