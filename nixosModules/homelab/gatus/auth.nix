@@ -40,8 +40,8 @@ in {
       };
 
       systemd.services.gatus = {
-        after = ["authelia-main.service"];
-        wants = ["authelia-main.service"];
+        after = ["authelia-main.service" "nginx.service"];
+        wants = ["authelia-main.service" "nginx.service"];
         serviceConfig = {
           EnvironmentFile = [
             config.clan.core.vars.generators."${cfg.name}-oidc-env".files.env.path
