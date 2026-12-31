@@ -47,7 +47,7 @@ in {
         enable = true;
         package = pkgs.unstable.bazarr;
         user = cfg.name;
-        listenPort = cfg.port;
+        settings.general.port = cfg.port;
       };
       systemd.services.bazarr = {
         environment = {

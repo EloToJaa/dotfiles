@@ -34,7 +34,6 @@ in {
 
     boot.initrd = {
       systemd = {
-        enable = true;
         # logging in over SSH prompts for the pending disk passphrases
         extraBin.${askAgentName} = askAgent;
         users.root.shell = "/bin/${askAgentName}";
