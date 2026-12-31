@@ -42,6 +42,11 @@ in {
         "network-online.target"
         "${ns}.service"
       ];
+      after = [
+        "netns@${ns}.service"
+        "${ns}.service"
+        "network-online.target"
+      ];
       serviceConfig.NetworkNamespacePath = ["/var/run/netns/${ns}"];
     };
 
