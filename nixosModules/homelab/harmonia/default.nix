@@ -58,11 +58,6 @@ in {
       services.nginx.virtualHosts.${domain}.locations."/".extraConfig = ''
         proxy_redirect http:// https://;
       '';
-
-      # use more cores for compression
-      services.nginx.appendConfig = ''
-        worker_processes auto;
-      '';
     })
   ];
 }
