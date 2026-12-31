@@ -47,7 +47,7 @@
     ./t3-code
     ./truenas.nix
     ./unifi.nix
-    ./virtual-display.nix
+    ./virtual-display
     ./workmux.nix
   ];
 }

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Virtual Displays</title>
+    <style>
+      :root {
+        --base: #1e1e2e;
+        --mantle: #181825;
+        --surface0: #313244;
+        --surface1: #45475a;
+        --text: #cdd6f4;
+        --subtext0: #a6adc8;
+        --blue: #89b4fa;
+        --green: #a6e3a1;
+        --yellow: #f9e2af;
+        --red: #f38ba8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+        background: var(--base);
+        color: var(--text);
+        padding: 2rem;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--surface0);
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+      }
+      .meta {
+        color: var(--subtext0);
+        font-size: 0.9rem;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1rem;
+      }
+      .card {
+        background: var(--mantle);
+        border: 1px solid var(--surface0);
+        border-radius: 10px;
+        padding: 1rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .display-id {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--blue);
+      }
+      .badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        text-transform: uppercase;
+      }
+      .badge.active {
+        background: rgba(166, 227, 161, 0.15);
+        color: var(--green);
+      }
+      .badge.idle {
+        background: rgba(249, 226, 175, 0.15);
+        color: var(--yellow);
+      }
+      .kv {
+        font-size: 0.85rem;
+        color: var(--subtext0);
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        word-break: break-all;
+      }
+      .open-btn {
+        margin-top: 0.25rem;
+        display: inline-block;
+        text-align: center;
+        text-decoration: none;
+        background: var(--blue);
+        color: var(--mantle);
+        font-weight: 600;
+        padding: 0.5rem 0.85rem;
+        border-radius: 6px;
+      }
+      .open-btn:hover {
+        opacity: 0.9;
+      }
+      .empty {
+        color: var(--subtext0);
+        background: var(--mantle);
+        border: 1px dashed var(--surface1);
+        border-radius: 10px;
+        padding: 2rem;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Virtual Displays</h1>
+      <div class="meta" id="summary">Loading…</div>
+    </header>
+    <main id="content"></main>
+    <script>
+      function formatTtl(seconds) {
+        if (seconds === null || seconds === undefined) return "connected";
+        const s = Math.max(0, Math.round(seconds));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `expires in ${m}m ${String(r).padStart(2, "0")}s`;
+      }
+
+      async function refresh() {
+        try {
+          const res = await fetch("/screens.json", { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const screens = data.screens || [];
+          const gpu = data.gpu_available
+            ? `GPU (${data.render_node})`
+            : "Software rendering";
+          document.getElementById("summary").textContent =
+            `${screens.length} / ${data.max_screens} screens · ${gpu}`;
+
+          const container = document.getElementById("content");
+          if (screens.length === 0) {
+            container.innerHTML =
+              '<div class="empty">No active agent screens. A private display starts automatically when an AI session uses the desktop MCP server.</div>';
+            return;
+          }
+
+          const grid = document.createElement("div");
+          grid.className = "grid";
+          for (const s of screens) {
+            const card = document.createElement("div");
+            card.className = "card";
+            const statusClass = s.status === "active" ? "active" : "idle";
+            const href = `vnc.html?autoconnect=1&resize=scale&path=${encodeURIComponent(
+              `websockify?token=${s.token}`
+            )}`;
+            card.innerHTML = `
+              <div class="card-head">
+                <span class="display-id">${s.display}</span>
+                <span class="badge ${statusClass}">${s.status}</span>
+              </div>
+              <div class="kv">session: ${s.session_id}</div>
+              <div class="kv">${s.width}x${s.height} · ${s.gpu ? "GPU" : "CPU"} · ${formatTtl(s.expires_in_seconds)}</div>
+              <a class="open-btn" href="${href}">Open in noVNC</a>
+            `;
+            grid.appendChild(card);
+          }
+          container.replaceChildren(grid);
+        } catch (err) {
+          document.getElementById("summary").textContent =
+            `Error loading screens: ${err.message}`;
+        }
+      }
+
+      refresh();
+      setInterval(refresh, 3000);
+    </script>
+  </body>
+</html>

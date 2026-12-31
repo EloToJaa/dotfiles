@@ -30,9 +30,11 @@ in {
       }
     ];
 
-    # Password protects the web client; the VNC server itself only listens on localhost.
-    home-manager.users.${username}.modules.ai.virtual-display.vnc.passwordFile =
-      config.clan.core.vars.generators.${cfg.name}.files.rfbauth.path;
+    # Password protects the web client; Xvnc instances only listen on localhost.
+    home-manager.users.${username}.modules.ai.virtual-display.vnc = {
+      passwordFile = config.clan.core.vars.generators.${cfg.name}.files.rfbauth.path;
+      baseUrl = "https://${domain}";
+    };
 
     clan.core.vars.generators.${cfg.name} = {
       files = {
@@ -42,27 +44,24 @@ in {
       };
       runtimeInputs = [
         pkgs.pwgen
-        pkgs.x11vnc
+        pkgs.tigervnc
       ];
       script = ''
         pwgen -s 8 1 | tr -d '\n' > "$out/password"
-        x11vnc -storepasswd "$(cat "$out/password")" "$out/rfbauth"
+        vncpasswd -f < "$out/password" > "$out/rfbauth"
       '';
     };
 
     services.nginx.virtualHosts.${domain} = {
       forceSSL = true;
       useACMEHost = homelab.baseDomain;
-      locations = {
-        "= /".return = "302 /vnc.html?autoconnect=1&resize=scale";
-        "/" = {
-          proxyPass = "http://127.0.0.1:${toString user_cfg.vnc.webPort}";
-          proxyWebsockets = true;
-          extraConfig = ''
-            proxy_read_timeout 1d;
-            proxy_send_timeout 1d;
-          '';
-        };
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:${toString user_cfg.vnc.webPort}";
+        proxyWebsockets = true;
+        extraConfig = ''
+          proxy_read_timeout 1d;
+          proxy_send_timeout 1d;
+        '';
       };
     };
   };
