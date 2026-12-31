@@ -40,7 +40,12 @@
       if cfg.vnc.enable
       then "${./index.html}"
       else null;
-    novnc_base_url = cfg.vnc.baseUrl;
+    novnc_base_url =
+      if cfg.vnc.baseUrl != null
+      then cfg.vnc.baseUrl
+      else if cfg.vnc.enable
+      then "http://127.0.0.1:${toString cfg.vnc.webPort}"
+      else null;
     openbox_config = "${./openbox/rc.xml}";
     openbox_data_dir = "${openbox_theme_data}";
     tint2_config = "${./tint2rc}";

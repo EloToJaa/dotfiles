@@ -92,8 +92,13 @@
         font-family: ui-monospace, SFMono-Regular, monospace;
         word-break: break-all;
       }
-      .open-btn {
+      .actions {
         margin-top: 0.25rem;
+        display: flex;
+        gap: 0.5rem;
+      }
+      .open-btn {
+        flex: 1;
         display: inline-block;
         text-align: center;
         text-decoration: none;
@@ -102,6 +107,10 @@
         font-weight: 600;
         padding: 0.5rem 0.85rem;
         border-radius: 6px;
+      }
+      .open-btn.secondary {
+        background: var(--surface0);
+        color: var(--text);
       }
       .open-btn:hover {
         opacity: 0.9;
@@ -162,6 +171,7 @@
             const href = `vnc.html?autoconnect=1&resize=scale&path=${encodeURIComponent(
               `websockify?token=${s.token}`
             )}`;
+            const viewOnlyHref = `${href}&view_only=1`;
             card.innerHTML = `
               <div class="card-head">
                 <span class="display-id">${s.display}</span>
@@ -169,7 +179,10 @@
               </div>
               <div class="kv">session: ${s.session_id}</div>
               <div class="kv">${s.width}x${s.height} · ${s.gpu ? "GPU" : "CPU"} · ${formatTtl(s.expires_in_seconds)}</div>
-              <a class="open-btn" href="${href}">Open in noVNC</a>
+              <div class="actions">
+                <a class="open-btn" href="${href}">Open in noVNC</a>
+                <a class="open-btn secondary" href="${viewOnlyHref}">View only</a>
+              </div>
             `;
             grid.appendChild(card);
           }

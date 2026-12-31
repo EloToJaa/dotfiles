@@ -116,6 +116,7 @@ async def test_multi_screen_isolation_and_cap() -> None:
             max_screens=3,
             idle_ttl=0.25,
             reap_interval=0.05,
+            novnc_base_url="https://de.worker.elotoja.com",
         )
         backend = FakeBackend(rt)
         mgr = daemon.ScreenManager(cfg, backend)
@@ -133,6 +134,13 @@ async def test_multi_screen_isolation_and_cap() -> None:
             len({s1.chrome_profile_dir, s2.chrome_profile_dir, s3.chrome_profile_dir})
             == 3
         )
+        info1 = s1.to_dict(cfg.novnc_base_url)
+        assert info1["novnc_url"].startswith(
+            "https://de.worker.elotoja.com/vnc.html?autoconnect=1&resize=scale&path=websockify%3Ftoken%3D"
+        )
+        assert info1["novnc_view_only_url"] == f"{info1['novnc_url']}&view_only=1"
+        assert info1["vnc_url"] == f"vnc://127.0.0.1:{s1.vnc_port}"
+        assert s1.to_dict(None)["novnc_url"] is None
 
         # VNC tokens and screens.json manifest reflect all 3 active screens
         for screen in (s1, s2, s3):

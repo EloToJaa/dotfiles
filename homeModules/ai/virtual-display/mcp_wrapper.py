@@ -35,8 +35,11 @@ SCREEN_INSTRUCTIONS = (
     "window names and a seconds clock) on the first desktop tool call, and the "
     "screen persists for 30 minutes after disconnect. Use `open_chrome` to launch "
     "Chrome with a dedicated profile for this screen, `launch_app` to start other "
-    "GUI apps on it, `screen_info` to inspect its DISPLAY and VNC URL, and "
-    "`close_screen` to release it early."
+    "GUI apps on it, `screen_info` to inspect its DISPLAY and shareable VNC URLs "
+    "(`novnc_url` for interactive browser control, `novnc_view_only_url` for "
+    "read-only viewing, `vnc_url` for native VNC clients), and `close_screen` to "
+    "release it early. When the user asks to view your screen or take over a "
+    "login/CAPTCHA, call `screen_info` and send them `novnc_url`."
 )
 
 EXTRA_TOOLS: list[dict[str, Any]] = [
@@ -485,6 +488,8 @@ class DesktopMcpProxy:
                     "session_id": screen["session_id"],
                     "chrome_profile_dir": screen["chrome_profile_dir"],
                     "novnc_url": screen.get("novnc_url"),
+                    "novnc_view_only_url": screen.get("novnc_view_only_url"),
+                    "vnc_url": screen.get("vnc_url"),
                 }
             )
 
@@ -516,6 +521,8 @@ class DesktopMcpProxy:
                     "display": screen["display"],
                     "session_id": screen["session_id"],
                     "novnc_url": screen.get("novnc_url"),
+                    "novnc_view_only_url": screen.get("novnc_view_only_url"),
+                    "vnc_url": screen.get("vnc_url"),
                 }
             )
 

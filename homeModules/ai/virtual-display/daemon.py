@@ -16,6 +16,7 @@ import glob
 import json
 import os
 from pathlib import Path
+import secrets
 import shutil
 import signal
 import socket
@@ -217,9 +218,12 @@ class ScreenInstance:
             f"&path=websockify%3Ftoken%3D{self.token}"
         )
         novnc_url = (
-            f"{novnc_base_url.rstrip('/')}/{vnc_path}"
+            f"{novnc_base_url.rstrip('/')}/{vnc_path}" if novnc_base_url else None
+        )
+        novnc_view_only_url = (
+            f"{novnc_base_url.rstrip('/')}/{vnc_path}&view_only=1"
             if novnc_base_url
-            else f"/{vnc_path}"
+            else None
         )
         return {
             "slot": self.slot,
@@ -227,8 +231,10 @@ class ScreenInstance:
             "display": self.display,
             "display_number": self.display_number,
             "vnc_port": self.vnc_port,
+            "vnc_url": f"vnc://127.0.0.1:{self.vnc_port}",
             "token": self.token,
             "novnc_url": novnc_url,
+            "novnc_view_only_url": novnc_view_only_url,
             "width": self.width,
             "height": self.height,
             "gpu": self.gpu,
@@ -787,7 +793,7 @@ class XvncScreenBackend:
             session_id=session_id,
             display_number=display_number,
             vnc_port=vnc_port,
-            token=f"d{display_number}",
+            token=f"d{display_number}-{secrets.token_urlsafe(12)}",
             width=cfg.width,
             height=cfg.height,
             gpu=used_render_node is not None,
@@ -923,7 +929,8 @@ class ScreenManager:
 
     def _write_token(self, screen: ScreenInstance) -> None:
         token_path = self.tokens_dir / screen.token
-        tmp_path = self.tokens_dir / f".{screen.token}.tmp"
+        # Stage outside tokens_dir so websockify's TokenFile directory scan never reads a partial tmp file.
+        tmp_path = self.config.runtime_dir / f".token-{screen.token}.tmp"
         tmp_path.write_text(f"{screen.token}: 127.0.0.1:{screen.vnc_port}\n")
         tmp_path.replace(token_path)
 
