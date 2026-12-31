@@ -58,7 +58,7 @@ in {
     networking = {
       hostName = host;
       networkmanager = {
-        enable = true;
+        enable = lib.mkDefault true;
         dns = "systemd-resolved";
         settings.connectivity.uri = "http://nmcheck.gnome.org/check_network_status.txt";
       };
@@ -90,12 +90,18 @@ in {
       authKeyFile = config.clan.core.vars.generators.tailscale.files.auth-key.path;
       extraSetFlags = ["--operator=${username}"];
     };
-    users.users.${username}.extraGroups = [
+    users.users.${username}.extraGroups = lib.mkIf config.networking.networkmanager.enable [
       "networkmanager"
     ];
 
     systemd = {
-      network.wait-online.enable = false;
+      network = {
+        wait-online.enable = false;
+        networks = lib.mkIf (!config.networking.useDHCP) {
+          "99-ethernet-default-dhcp".enable = false;
+          "99-wireless-client-dhcp".enable = false;
+        };
+      };
       services = {
         # Workaround https://github.com/NixOS/nixpkgs/issues/180175
         NetworkManager-wait-online.enable = lib.mkIf config.networking.networkmanager.enable false;

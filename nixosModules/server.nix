@@ -4,8 +4,11 @@
   ...
 }: {
   networking = {
+    networkmanager.enable = false;
     useDHCP = lib.mkDefault true;
   };
+
+  hardware.facter.detected.dhcp.enable = lib.mkDefault false;
 
   settings.isServer = true;
 
