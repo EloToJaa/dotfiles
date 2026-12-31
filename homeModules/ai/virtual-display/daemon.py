@@ -38,6 +38,36 @@ DEFAULT_REAP_INTERVAL = 5.0
 DEFAULT_MEMORY_MAX = "6G"
 DEFAULT_MEMORY_SWAP_MAX = "1G"
 TINT2_BAR_HEIGHT = 30
+STRIPPED_HOST_SESSION_VARS = (
+    "WAYLAND_DISPLAY",
+    "WAYLAND_SOCKET",
+    "XAUTHORITY",
+    "NIXOS_OZONE_WL",
+    "ELECTRON_OZONE_PLATFORM_HINT",
+    "UMBRIEL_SOCKET",
+    "HYPRLAND_INSTANCE_SIGNATURE",
+    "NIRI_SOCKET",
+    "SWAYSOCK",
+    "I3SOCK",
+    "DESKTOP_SESSION",
+    "GNOME_DESKTOP_SESSION_ID",
+    "KDE_FULL_SESSION",
+    "SESSION_MANAGER",
+)
+
+
+def build_screen_process_env(
+    base_env: dict[str, str],
+    screen_env: dict[str, str],
+    extra_env: dict[str, str] | None = None,
+) -> dict[str, str]:
+    env = dict(base_env)
+    for var in STRIPPED_HOST_SESSION_VARS:
+        env.pop(var, None)
+    env.update(screen_env)
+    if extra_env:
+        env.update(extra_env)
+    return env
 
 
 def default_runtime_dir() -> Path:
@@ -478,6 +508,7 @@ def wrap_in_systemd_slice(
     systemd_run_bin: str,
     env_bin: str,
     host_dbus_address: str | None = None,
+    host_xdg_runtime_dir: str | None = None,
 ) -> tuple[list[str], dict[str, str]]:
     """Run cmd inside a systemd user cgroup slice without breaking isolated D-Bus."""
     if not slice_name:
@@ -485,13 +516,17 @@ def wrap_in_systemd_slice(
 
     spawn_env = dict(env)
     inner_env_overrides: list[str] = []
-    screen_dbus = spawn_env.get("DBUS_SESSION_BUS_ADDRESS")
-    if screen_dbus is not None and screen_dbus != host_dbus_address:
-        inner_env_overrides.append(f"DBUS_SESSION_BUS_ADDRESS={screen_dbus}")
-        if host_dbus_address:
-            spawn_env["DBUS_SESSION_BUS_ADDRESS"] = host_dbus_address
-        else:
-            spawn_env.pop("DBUS_SESSION_BUS_ADDRESS", None)
+    for var, host_value in (
+        ("DBUS_SESSION_BUS_ADDRESS", host_dbus_address),
+        ("XDG_RUNTIME_DIR", host_xdg_runtime_dir),
+    ):
+        screen_value = spawn_env.get(var)
+        if screen_value is not None and screen_value != host_value:
+            inner_env_overrides.append(f"{var}={screen_value}")
+            if host_value:
+                spawn_env[var] = host_value
+            else:
+                spawn_env.pop(var, None)
 
     wrapped = [
         systemd_run_bin,
@@ -521,6 +556,7 @@ class XvncScreenBackend:
         )
         self.gpu_available: bool = self.render_node is not None
         self._host_dbus_address: str | None = os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+        self._host_xdg_runtime_dir: str | None = os.environ.get("XDG_RUNTIME_DIR")
         self._use_systemd_slices: bool = (
             config.memory_max is not None or config.memory_swap_max is not None
         ) and systemd_user_available(config.systemctl_bin, config.systemd_run_bin)
@@ -636,6 +672,7 @@ class XvncScreenBackend:
             systemd_run_bin=self.config.systemd_run_bin,
             env_bin=self.config.env_bin,
             host_dbus_address=self._host_dbus_address,
+            host_xdg_runtime_dir=self._host_xdg_runtime_dir,
         )
         with log_path.open("ab") as log_file:
             proc = subprocess.Popen(
@@ -684,6 +721,7 @@ class XvncScreenBackend:
             systemd_run_bin=self.config.systemd_run_bin,
             env_bin=self.config.env_bin,
             host_dbus_address=self._host_dbus_address,
+            host_xdg_runtime_dir=self._host_xdg_runtime_dir,
         )
         with log_path.open("ab") as log_file:
             return subprocess.Popen(
@@ -735,9 +773,19 @@ class XvncScreenBackend:
             raise RuntimeError(f"Failed to start Xvnc on :{display_number}{detail}")
 
         display = f":{display_number}"
+        xdg_runtime_dir = screen_dir / "xdg-runtime"
+        xdg_runtime_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(xdg_runtime_dir, 0o700)
         screen_env: dict[str, str] = {
             "DISPLAY": display,
             "XDG_SESSION_TYPE": "x11",
+            "XDG_CURRENT_DESKTOP": "Openbox",
+            "XDG_RUNTIME_DIR": str(xdg_runtime_dir),
+            "GDK_BACKEND": "x11",
+            "QT_QPA_PLATFORM": "xcb",
+            "MOZ_ENABLE_WAYLAND": "0",
+            "SDL_VIDEODRIVER": "x11",
+            "GTK_USE_PORTAL": "0",
             "VIRTUAL_DISPLAY_SESSION": session_id,
             "VIRTUAL_DISPLAY_CHROME_PROFILE": str(profile_dir),
             "VIRTUAL_DISPLAY_SOCKET": str(cfg.socket_path),
@@ -746,8 +794,7 @@ class XvncScreenBackend:
             screen_env["LIBGL_ALWAYS_SOFTWARE"] = "1"
 
         processes: list[subprocess.Popen[Any]] = []
-        base_env = os.environ.copy()
-        base_env.update(screen_env)
+        base_env = build_screen_process_env(dict(os.environ), screen_env)
 
         try:
             if cfg.accessibility:
@@ -890,10 +937,7 @@ class XvncScreenBackend:
     ) -> int:
         if not command:
             raise ValueError("command must not be empty")
-        env = os.environ.copy()
-        env.update(screen.env)
-        if extra_env:
-            env.update(extra_env)
+        env = build_screen_process_env(dict(os.environ), screen.env, extra_env)
         proc = self._spawn(
             command,
             env,
@@ -914,6 +958,7 @@ class XvncScreenBackend:
         win_height = max(200, screen.height - TINT2_BAR_HEIGHT)
         cmd = [
             cfg.chrome_bin,
+            "--ozone-platform=x11",
             f"--user-data-dir={screen.chrome_profile_dir}",
             "--no-first-run",
             "--no-default-browser-check",

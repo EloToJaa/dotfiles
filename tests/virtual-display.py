@@ -387,6 +387,65 @@ def test_systemd_slice_wrapping() -> None:
     assert env["DBUS_SESSION_BUS_ADDRESS"] == "unix:path=/run/user/1000/bus"
     assert env["DISPLAY"] == ":100"
 
+    # Both isolated D-Bus and isolated XDG_RUNTIME_DIR pass through inner env
+    cmd_rt, env_rt = daemon.wrap_in_systemd_slice(
+        ["chromium", "--new-window"],
+        {
+            "DISPLAY": ":100",
+            "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/vd/d100/dbus.sock",
+            "XDG_RUNTIME_DIR": "/run/user/1000/vd/d100/xdg-runtime",
+        },
+        "virtual_display-d100.slice",
+        systemd_run_bin="/bin/systemd-run",
+        env_bin="/bin/env",
+        host_dbus_address="unix:path=/run/user/1000/bus",
+        host_xdg_runtime_dir="/run/user/1000",
+    )
+    after_rt = cmd_rt[cmd_rt.index("--") + 1 :]
+    assert after_rt == [
+        "/bin/env",
+        "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/vd/d100/dbus.sock",
+        "XDG_RUNTIME_DIR=/run/user/1000/vd/d100/xdg-runtime",
+        "chromium",
+        "--new-window",
+    ]
+    assert env_rt["DBUS_SESSION_BUS_ADDRESS"] == "unix:path=/run/user/1000/bus"
+    assert env_rt["XDG_RUNTIME_DIR"] == "/run/user/1000"
+
+    cleaned = daemon.build_screen_process_env(
+        {
+            "PATH": "/usr/bin",
+            "WAYLAND_DISPLAY": "wayland-1",
+            "NIXOS_OZONE_WL": "1",
+            "GDK_BACKEND": "wayland",
+            "QT_QPA_PLATFORM": "wayland",
+            "MOZ_ENABLE_WAYLAND": "1",
+            "UMBRIEL_SOCKET": "/run/user/1000/umbriel.sock",
+            "XDG_CURRENT_DESKTOP": "umbriel",
+            "XAUTHORITY": "/run/user/1000/xauth",
+        },
+        {
+            "DISPLAY": ":100",
+            "XDG_SESSION_TYPE": "x11",
+            "XDG_CURRENT_DESKTOP": "Openbox",
+            "XDG_RUNTIME_DIR": "/tmp/d100/xdg-runtime",
+            "GDK_BACKEND": "x11",
+            "QT_QPA_PLATFORM": "xcb",
+            "MOZ_ENABLE_WAYLAND": "0",
+        },
+    )
+    assert "WAYLAND_DISPLAY" not in cleaned
+    assert "NIXOS_OZONE_WL" not in cleaned
+    assert "UMBRIEL_SOCKET" not in cleaned
+    assert "XAUTHORITY" not in cleaned
+    assert cleaned["DISPLAY"] == ":100"
+    assert cleaned["XDG_SESSION_TYPE"] == "x11"
+    assert cleaned["XDG_CURRENT_DESKTOP"] == "Openbox"
+    assert cleaned["XDG_RUNTIME_DIR"] == "/tmp/d100/xdg-runtime"
+    assert cleaned["GDK_BACKEND"] == "x11"
+    assert cleaned["QT_QPA_PLATFORM"] == "xcb"
+    assert cleaned["MOZ_ENABLE_WAYLAND"] == "0"
+
     # Without a slice, command and env pass through untouched
     plain_cmd, plain_env = daemon.wrap_in_systemd_slice(
         ["openbox"],
