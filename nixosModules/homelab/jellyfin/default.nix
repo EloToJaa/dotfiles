@@ -38,6 +38,13 @@
         meta.mainProgram = "jellyfin";
       }
     else pkgs.unstable.jellyfin;
+  fontsConf = pkgs.makeFontsConf {
+    fontDirectories = with pkgs; [
+      dejavu_fonts
+      liberation_ttf
+      noto-fonts
+    ];
+  };
 in {
   options.modules.homelab.jellyfin =
     service.options
@@ -80,9 +87,14 @@ in {
         );
         "${cfg.logDir}"."d".mode = lib.mkForce "0750";
       };
-      systemd.services.jellyfin.environment = lib.mkIf (config.modules.shared.graphics.vendor == "intel") {
-        LIBVA_DRIVER_NAME = "iHD";
-      };
+      systemd.services.jellyfin.environment =
+        {
+          FONTCONFIG_FILE = fontsConf;
+          XDG_CACHE_HOME = cfg.cacheDir;
+        }
+        // lib.optionalAttrs (config.modules.shared.graphics.vendor == "intel") {
+          LIBVA_DRIVER_NAME = "iHD";
+        };
       clan.core.state.jellyfin = {
         folders = [
           cfg.dataDir

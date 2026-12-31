@@ -124,6 +124,14 @@
     "${path} "
     + lib.concatMapStringsSep " " (client: "${client}(rw,sync,no_subtree_check,fsid=${toString fsid})") nfsClients;
 
+  fontsConf = pkgs.makeFontsConf {
+    fontDirectories = with pkgs; [
+      dejavu_fonts
+      liberation_ttf
+      noto-fonts
+    ];
+  };
+
   runnerExec = pkgs.writeScript "rffmpeg-runner-exec" ''
     #!${lib.getExe pkgs.python3}
     import os
@@ -157,6 +165,8 @@
 
     os.umask(0o007)
     os.environ.setdefault("LIBVA_DRIVER_NAME", "iHD")
+    os.environ.setdefault("FONTCONFIG_FILE", "${fontsConf}")
+    os.environ.setdefault("XDG_CACHE_HOME", "${runnerCfg.cacheDir}")
     os.execv(binary, [binary, *args[1:]])
   '';
 
