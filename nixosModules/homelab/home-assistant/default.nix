@@ -120,6 +120,9 @@ in {
           "shelly"
           "unifi"
           "unifi_discovery"
+          "cast"
+          "zha"
+          "ibeacon"
 
           "bluetooth"
           "mqtt"
