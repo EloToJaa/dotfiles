@@ -158,7 +158,8 @@ in {
         newTabLinksOpenIn = "tab";
         shortcuts = {
           toggleMinimalism = "alt+c";
-          toggleSidebar = "alt+b";
+          toggleSidebar = "ctrl+b";
+          toggleAdaptiveDarkModeForSite = "ctrl+alt+d";
           savePage = "ctrl+s";
         };
       };
