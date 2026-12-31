@@ -7,6 +7,7 @@
 }: let
   system = builtins.head config.systems;
   pkgs = inputs.nixpkgs-unstable.legacyPackages.${system};
+  stablePkgs = inputs.nixpkgs.legacyPackages.${system};
   effects = inputs.nixbot.lib.effects {inherit pkgs;};
   workarounds = import ./workarounds.nix {inherit lib pkgs effects;};
   inherit (workarounds) unmanaged;
@@ -18,12 +19,16 @@
       checkout = true;
       lock = "dotfiles-update-${kind}-${name}";
       secretsMap.git.type = "GitToken";
-      inputs = with pkgs; [git gh nix coreutils gnugrep gnused gnutar gzip curl jq nix-update] ++ [inputs.bun2nix.packages.${system}.default];
+      # nixpkgs-unstable's nix (2.35.6+1) intermittently fails with libgit2
+      # "writing packfile: -33, object hash mismatch" when unpacking large
+      # flake inputs (e.g. ardia) into the Git cache inside the effect sandbox.
+      inputs = with pkgs; [git gh stablePkgs.nix coreutils gnugrep gnused gnutar gzip curl jq nix-update] ++ [inputs.bun2nix.packages.${system}.default];
       effectScript = ''
         set -euo pipefail
-        export NIX_CONFIG="experimental-features = nix-command flakes"
         export GH_TOKEN="$(jq -er '.git.data.token' "$HERCULES_CI_SECRETS_JSON")"
         export GITHUB_TOKEN="$GH_TOKEN"
+        export NIX_CONFIG="experimental-features = nix-command flakes
+        access-tokens = github.com=$GH_TOKEN"
         git config --global user.name "dotfiles-bot"
         git config --global user.email "dotfiles-bot@users.noreply.github.com"
         git config --global safe.directory "$NIXBOT_EFFECT_CHECKOUT"
