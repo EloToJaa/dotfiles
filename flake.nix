@@ -230,6 +230,6 @@
       url = "github:raine/workmux/v0.1.290";
       flake = false;
     };
-    rex-rune.url = "github:shuv1337/rex-rune/v0.24.0"; # unofficial Linux client; keep its own nixpkgs pin (needs newer Rust and Zig)
+    rex-rune.url = "github:shuv1337/rex-rune/v0.25.1"; # unofficial Linux client; keep its own nixpkgs pin (needs newer Rust and Zig)
   };
 }
