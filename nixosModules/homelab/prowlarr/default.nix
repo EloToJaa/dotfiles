@@ -23,6 +23,7 @@
     if config.services.wireguard-netns.enable
     then config.services.wireguard-netns.hostAddress
     else "127.0.0.1";
+  trawlOnHost = homelab.trawl.enable && !homelab.trawl.wireguard.enable;
 in {
   options.modules.homelab.prowlarr =
     service.options
@@ -137,6 +138,15 @@ in {
                   after = ["${cfg.name}-lidarr-proxy.socket"];
                   serviceConfig.ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd --exit-idle-time=5min 127.0.0.1:${toString homelab.lidarr.port}";
                 };
+              }
+              // lib.optionalAttrs trawlOnHost {
+                "${cfg.name}-trawl-proxy" = {
+                  enable = true;
+                  description = "Proxy from ${cfg.name} namespace to trawl";
+                  requires = ["${cfg.name}-trawl-proxy.socket"];
+                  after = ["${cfg.name}-trawl-proxy.socket"];
+                  serviceConfig.ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd --exit-idle-time=5min 127.0.0.1:${toString homelab.trawl.port}";
+                };
               };
             sockets =
               {
@@ -173,6 +183,15 @@ in {
                   wantedBy = ["sockets.target"];
                   socketConfig.FreeBind = true;
                 };
+              }
+              // lib.optionalAttrs trawlOnHost {
+                "${cfg.name}-trawl-proxy" = {
+                  enable = true;
+                  description = "Socket for ${cfg.name} namespace access to trawl";
+                  listenStreams = ["${config.services.wireguard-netns.hostAddress}:${toString homelab.trawl.port}"];
+                  wantedBy = ["sockets.target"];
+                  socketConfig.FreeBind = true;
+                };
               };
           })
         )
@@ -182,6 +201,7 @@ in {
         lib.optionals homelab.radarr.enable [homelab.radarr.port]
         ++ lib.optionals homelab.sonarr.enable [homelab.sonarr.port]
         ++ lib.optionals homelab.lidarr.enable [homelab.lidarr.port]
+        ++ lib.optionals trawlOnHost [homelab.trawl.port]
       );
 
       services.postgresql.authentication = lib.mkIf config.services.wireguard-netns.enable ''
