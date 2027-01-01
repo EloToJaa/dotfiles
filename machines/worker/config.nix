@@ -1,4 +1,4 @@
-{
+{pkgs, ...}: {
   imports = [../../nixosModules/server.nix];
 
   modules.homelab = {
@@ -16,6 +16,9 @@
   };
 
   services.nixbot.evalMaxMemorySize = 8 * 1024;
+  # Nixbot's existing cluster on worker is PostgreSQL 17; pin it so stateVersion
+  # bumps don't initialize a fresh empty cluster.
+  services.postgresql.package = pkgs.postgresql_17;
 
   nix.settings = {
     max-jobs = 4;
