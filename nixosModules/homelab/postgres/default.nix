@@ -4,6 +4,7 @@
   lib,
   ...
 }: let
+  inherit (config.modules) homelab;
   cfg = config.modules.homelab.postgres;
 in {
   options.modules.homelab.postgres = {
@@ -27,7 +28,7 @@ in {
       {
         name = "PostgreSQL";
         group = "infrastructure";
-        url = "tcp://127.0.0.1:${toString cfg.port}";
+        url = "tcp://${homelab.baseDomain}:${toString cfg.port}";
         conditions = ["[CONNECTED] == true"];
       }
     ];
