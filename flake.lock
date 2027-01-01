@@ -1596,16 +1596,16 @@
     "unifi-mcp": {
       "flake": false,
       "locked": {
-        "lastModified": 1798659598,
-        "narHash": "sha256-IKNaobYu5YX7C+0R3/3puy99X0SGpXQ3MfAnGP+/js8=",
+        "lastModified": 1798772481,
+        "narHash": "sha256-vWeBdH6oJj1k6zQAs0wFz94cpKSaTBTzXGQMLpcf4Xw=",
         "owner": "sirkirby",
         "repo": "unifi-mcp",
-        "rev": "7db1c81f33f9aa29304ccce82a1a3235c27a8747",
+        "rev": "542945e1264c7b1f6e7ed72246869f040e0156e9",
         "type": "github"
       },
       "original": {
         "owner": "sirkirby",
-        "ref": "network/v0.64.2",
+        "ref": "network/v0.65.0",
         "repo": "unifi-mcp",
         "type": "github"
       }
