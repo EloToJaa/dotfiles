@@ -12,7 +12,7 @@
 
   settings.isServer = true;
 
-  powerManagement.cpuFreqGovernor = "performance";
+  powerManagement.cpuFreqGovernor = lib.mkDefault "performance";
   imports = [
     ./default.nix
   ];
