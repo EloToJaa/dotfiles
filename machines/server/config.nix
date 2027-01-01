@@ -150,10 +150,7 @@
       auth.enable = true;
     };
     streamystats.enable = false;
-    trawl = {
-      enable = true;
-      wireguard.enable = false;
-    };
+    trawl.enable = true;
     vaultwarden = {
       enable = true;
       auth.enable = true;
