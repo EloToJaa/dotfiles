@@ -123,6 +123,7 @@ in {
     ./sonarr
     ./t3-code
     ./tempo
+    ./trawl
     ./virtual-display
     ./stalwart
     ./streamystats

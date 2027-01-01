@@ -40,6 +40,7 @@ Homelab services, also shown on the [Glance dashboard](https://home.server.eloto
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/radarr.svg" width="20" height="20">             | [Radarr](https://radarr.server.elotoja.com)             | media          | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jellyseerr.svg" width="20" height="20">         | [Seerr](https://request.server.elotoja.com)             | media          | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/sonarr.svg" width="20" height="20">             | [Sonarr](https://sonarr.server.elotoja.com)             | media          | `server` |
+| <img src="https://api.iconify.design/mdi/spider-web.svg?color=%23888888" width="20" height="20">                      | [Trawl](https://trawl.server.elotoja.com)               | media          | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/yamtrack.svg" width="20" height="20">           | [Yamtrack](https://track.server.elotoja.com)            | media          | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/alertmanager.svg" width="20" height="20">       | [Alertmanager](https://alertmanager.server.elotoja.com) | monitoring     | `server` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/gatus.svg" width="20" height="20">              | [Gatus](https://status.server.elotoja.com)              | monitoring     | `server` |

@@ -133,7 +133,7 @@
     };
     prowlarr = {
       enable = true;
-      flaresolverr.enable = true;
+      flaresolverr.enable = false;
     };
     qbittorrent.enable = true;
     qui = {
@@ -150,6 +150,7 @@
       auth.enable = true;
     };
     streamystats.enable = false;
+    trawl.enable = true;
     vaultwarden = {
       enable = true;
       auth.enable = true;
