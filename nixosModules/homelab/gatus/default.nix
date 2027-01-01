@@ -20,6 +20,53 @@
       icon = "di:gatus";
     };
   };
+
+  # Matches Gatus's config/key.ConvertGroupAndNameToKey sanitization.
+  endpointKey = endpoint: let
+    sanitize = value:
+      lib.toLower (
+        lib.replaceStrings
+        ["/" "_" "." "," " "]
+        ["-" "-" "-" "-" "-"]
+        (lib.trim value)
+      );
+  in "${sanitize (endpoint.group or "")}_${sanitize endpoint.name}";
+
+  hostEndpoints =
+    map (endpoint: {
+      host = config.networking.hostName;
+      inherit endpoint;
+    })
+    cfg.endpoints
+    ++ lib.concatMap (
+      host:
+        map (endpoint: {
+          inherit host endpoint;
+        })
+        inputs.self.nixosConfigurations.${host}.config.modules.homelab.gatus.endpoints
+    )
+    cfg.hosts;
+
+  hostsByKey = lib.mapAttrs (_: entries: lib.unique (map (entry: entry.host) entries)) (
+    lib.groupBy (entry: endpointKey entry.endpoint) hostEndpoints
+  );
+
+  endpoints =
+    map (
+      {
+        host,
+        endpoint,
+      }: let
+        disambiguated =
+          if lib.length hostsByKey.${endpointKey endpoint} > 1
+          then endpoint // {name = "${endpoint.name} (${host})";}
+          else endpoint;
+      in
+        {alerts = [{type = "ntfy";}];} // disambiguated
+    )
+    hostEndpoints;
+
+  endpointKeys = map endpointKey endpoints;
 in {
   options.modules.homelab.gatus =
     service.options
@@ -53,6 +100,13 @@ in {
   config = lib.mkMerge [
     service.config
     (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = lib.length endpointKeys == lib.length (lib.unique endpointKeys);
+          message = "services.gatus.settings.endpoints must have unique (group, name) keys, got duplicates in: ${lib.concatStringsSep ", " endpointKeys}";
+        }
+      ];
+
       services.gatus = {
         enable = true;
         environmentFile = config.clan.core.vars.generators."${cfg.name}-env".files.env.path;
@@ -75,13 +129,7 @@ in {
               send-on-resolved = true;
             };
           };
-          endpoints = map (endpoint: {alerts = [{type = "ntfy";}];} // endpoint) (
-            cfg.endpoints
-            ++ lib.concatMap (
-              host: inputs.self.nixosConfigurations.${host}.config.modules.homelab.gatus.endpoints
-            )
-            cfg.hosts
-          );
+          inherit endpoints;
         };
       };
       modules.homelab.prometheus.scrapeTargets = [
