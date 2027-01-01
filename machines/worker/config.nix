@@ -16,11 +16,24 @@
     shares = ["Media"];
   };
 
-  services.nixbot.evalMaxMemorySize = 8 * 1024;
+  services = {
+    nixbot = {
+      # Explicit evalWorkerCount is required so Nixbot honors evalMaxMemorySize
+      # instead of clamping auto-sized workers to its 2048 MiB default.
+      evalWorkerCount = 3;
+      evalMaxMemorySize = 4 * 1024;
+      buildConcurrency = 2;
+    };
+    thermald.enable = true;
+  };
+
+  # With intel_pstate HWP active, powersave still boosts under load while
+  # letting this NUC cool down between builds instead of idling at 4 GHz.
+  powerManagement.cpuFreqGovernor = "powersave";
 
   nix.settings = {
-    max-jobs = 4;
-    cores = 3;
+    max-jobs = 2;
+    cores = 4;
   };
 
   systemd.services = {

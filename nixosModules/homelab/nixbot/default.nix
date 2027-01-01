@@ -101,6 +101,7 @@ in {
         # links, Rust builds without a binary cache), which the 20 minute
         # default kills. Flake updates can rebuild several of these at once.
         buildMaxSilentTime = 3 * 60 * 60;
+        buildTimeout = 8 * 60 * 60;
         github = {
           enable = true;
           appId = builtins.fromJSON credentials.app-id.value;
