@@ -46,6 +46,7 @@
       enable = lib.mkDefault true;
       pengvin.enable = lib.mkDefault false;
       prismlauncher.enable = lib.mkDefault true;
+      vicelauncher.enable = lib.mkDefault false;
     };
     ai = {
       enable = lib.mkDefault true;
