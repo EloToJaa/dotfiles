@@ -26,7 +26,7 @@ in {
 
         # libreoffice
         obs-studio
-        rqbit # qbittorrent
+        qbittorrent
         # rustdesk-flutter
         # mqtt-explorer
         # opencloud-desktop
