@@ -59,6 +59,22 @@
             };
           });
 
+          # libmediainfo 26.10 fails to compile against libzen 0.4.42 (BitStream_Fast_Template::BufferUnderRun).
+          # Remove once nixpkgs-unstable includes nixpkgs commit 93d5c6ff25 (libmediainfo 26.12).
+          libmediainfo =
+            if prev.lib.versionOlder prev.libmediainfo.version "26.12"
+            then let
+              version = "26.12";
+            in
+              prev.libmediainfo.overrideAttrs {
+                inherit version;
+                src = prev.fetchurl {
+                  url = "https://mediaarea.net/download/source/libmediainfo/${version}/libmediainfo_${version}.tar.xz";
+                  hash = "sha256-nSQMi1X6VYHquO90It+mDTgMVfJQPHk/tFO7ayqIQTo=";
+                };
+              }
+            else prev.libmediainfo;
+
           llm-agents = let
             # Unified Grok Build 2.0 CLI replaces both legacy grok 1.x and cursor-agent.
             # Remove once https://github.com/numtide/llm-agents.nix/pull/13351 lands.
