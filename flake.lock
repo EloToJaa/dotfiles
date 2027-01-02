@@ -1104,6 +1104,29 @@
         "type": "github"
       }
     },
+    "pengvin": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1798863450,
+        "narHash": "sha256-dfKYiPJMku8CciKtWj360CIMrG7BUVJ5wSTb6tOUlhA=",
+        "ref": "main",
+        "rev": "149cd17dafac8f2fd6c04a66b6559f3195464c99",
+        "shallow": true,
+        "type": "git",
+        "url": "https://oak.radicle.garden/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git"
+      },
+      "original": {
+        "ref": "main",
+        "shallow": true,
+        "type": "git",
+        "url": "https://oak.radicle.garden/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git"
+      }
+    },
     "pwndbg": {
       "inputs": {
         "nixpkgs": [
@@ -1293,6 +1316,7 @@
         "noctalia-greeter": "noctalia-greeter",
         "noctalia-monitors": "noctalia-monitors",
         "nur": "nur",
+        "pengvin": "pengvin",
         "pwndbg": "pwndbg",
         "pyproject-build-systems": "pyproject-build-systems_2",
         "pyproject-nix": "pyproject-nix_2",
@@ -1309,6 +1333,27 @@
         "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel",
         "yamtrack": "yamtrack",
         "zen-browser": "zen-browser"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "pengvin",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797093872,
+        "narHash": "sha256-qGbmxE1eJOYSeCiJwKjpc6Szh4Fn/G4E13Gd55hGqew=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "4e81a34ecf6f8bb19dd28a404b2682af0ae7f6f3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     },
     "sops-nix": {

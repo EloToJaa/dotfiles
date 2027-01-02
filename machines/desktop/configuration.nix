@@ -31,9 +31,12 @@ in {
     ./../../nixosModules/desktop.nix
     ../../homeModules/vars.nix
     {
-      home-manager.users.${username}.imports = [
-        ../../homeModules/desktop.nix
-      ];
+      home-manager.users.${username} = {
+        imports = [
+          ../../homeModules/desktop.nix
+        ];
+        modules.desktop.pengvin.enable = true;
+      };
     }
   ];
 }
