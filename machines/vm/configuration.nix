@@ -24,11 +24,13 @@ in {
 
   services.spice-vdagentd.enable = true;
 
-  modules.core = {
-    bluetooth.enable = false;
-    camera.enable = false;
-    mullvad.enable = false;
-    steam.enable = false;
-    virtualization.enable = false;
+  modules = {
+    core = {
+      bluetooth.enable = false;
+      camera.enable = false;
+      mullvad.enable = false;
+      virtualization.enable = false;
+    };
+    gaming.enable = false;
   };
 }

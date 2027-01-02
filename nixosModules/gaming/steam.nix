@@ -4,12 +4,12 @@
   config,
   ...
 }: let
-  cfg = config.modules.core.steam;
+  cfg = config.modules.gaming.steam;
 in {
-  options.modules.core.steam = {
+  options.modules.gaming.steam = {
     enable = lib.mkEnableOption "Enable steam";
   };
-  config = lib.mkIf (config.modules.core.enable && cfg.enable) {
+  config = lib.mkIf (config.modules.gaming.enable && cfg.enable) {
     # https://nixos.wiki/wiki/Steam
     programs = {
       steam = {

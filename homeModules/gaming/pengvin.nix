@@ -5,10 +5,10 @@
   inputs,
   ...
 }: let
-  cfg = config.modules.desktop.pengvin;
+  cfg = config.modules.gaming.pengvin;
   icons = "${inputs.pengvin}/crates/pengvin-gui/assets";
 in {
-  options.modules.desktop.pengvin = {
+  options.modules.gaming.pengvin = {
     enable = lib.mkEnableOption "Enable PengVIn";
     package = lib.mkOption {
       type = lib.types.package;
@@ -17,7 +17,7 @@ in {
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.modules.gaming.enable && cfg.enable) {
     home.packages = [cfg.package];
 
     xdg.desktopEntries = {

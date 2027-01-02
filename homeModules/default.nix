@@ -15,6 +15,7 @@
     ./cybersec
     ./desktop
     ./dev
+    ./gaming
     ./home
   ];
 }

@@ -35,6 +35,9 @@
       xdg-mimes.enable = lib.mkDefault true;
       zen.enable = lib.mkDefault true;
     };
+    gaming = {
+      enable = lib.mkDefault false;
+    };
     ai = {
       enable = lib.mkDefault true;
       antigravity.enable = lib.mkDefault true;
