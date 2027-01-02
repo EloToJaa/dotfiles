@@ -10,13 +10,13 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "excaliself";
-  version = "0.24.0";
+  version = "0.25.0";
 
   src = fetchFromGitHub {
     owner = "maciekzygmunt";
     repo = "excaliself";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-TB6I2eFL/ZLfYWzDKqtEbU6QEpGQyG0I85XBfyfAg68=";
+    hash = "sha256-TyI7M0l/E71yCUSVYdR1WyNv3elkkWJI1zvtz0stOLk=";
   };
 
   pnpmDeps = fetchPnpmDeps {
