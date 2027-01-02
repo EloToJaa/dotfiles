@@ -35,13 +35,17 @@
       notifications.enable = lib.mkDefault true;
       omnissa-horizon.enable = lib.mkDefault true;
       piper-tts.enable = lib.mkDefault true;
-      prismlauncher.enable = lib.mkDefault true;
       remmina.enable = lib.mkDefault false;
       spotify.enable = lib.mkDefault true;
       voxtype.enable = lib.mkDefault true;
       winboat.enable = lib.mkDefault true;
       xdg-mimes.enable = lib.mkDefault true;
       zen.enable = lib.mkDefault true;
+    };
+    gaming = {
+      enable = lib.mkDefault true;
+      pengvin.enable = lib.mkDefault false;
+      prismlauncher.enable = lib.mkDefault true;
     };
     ai = {
       enable = lib.mkDefault true;

@@ -2,16 +2,14 @@
   pkgs,
   config,
   lib,
-  settings,
   ...
 }: let
-  inherit (settings) username;
-  cfg = config.modules.desktop.prismlauncher;
+  cfg = config.modules.gaming.prismlauncher;
 in {
-  options.modules.desktop.prismlauncher = {
+  options.modules.gaming.prismlauncher = {
     enable = lib.mkEnableOption "Enable prismlauncher";
   };
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.modules.gaming.enable && cfg.enable) {
     programs.prismlauncher = {
       enable = true;
       package = pkgs.unstable.prismlauncher;

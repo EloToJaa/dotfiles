@@ -9,6 +9,7 @@
     ./../settings.nix
     ./base
     ./core
+    ./gaming
     ./shared
     ./homelab
     ./vms

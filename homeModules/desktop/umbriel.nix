@@ -264,6 +264,10 @@
     {
       name = "8";
       output = "DP-1";
+      layout = {
+        mode = "stacking";
+        stacking.drop_zone_actions.top = "maximize";
+      };
     }
     {
       name = "9";
@@ -384,6 +388,10 @@ in {
           lib.mapAttrs (_: workspaces: {workspaces = map (workspace: workspace.name) workspaces;})
           (lib.groupBy (workspace: workspace.output) named_workspaces);
 
+        workspace = map (ws: {
+          inherit (ws) name layout;
+        }) (builtins.filter (ws: ws ? layout) named_workspaces);
+
         general.show_cheatsheet = false;
 
         layout = {
@@ -414,6 +422,10 @@ in {
           [
             {
               blur = true;
+            }
+            {
+              match.layout = "stacking";
+              title_bar = "on";
             }
             {
               match.app_id = "^dev.noctalia.Noctalia$";

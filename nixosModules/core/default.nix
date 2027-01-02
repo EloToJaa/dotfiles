@@ -13,7 +13,6 @@
     ./plymouth.nix
     ./program.nix
     ./printing.nix
-    ./steam.nix
     ./virtualization.nix
     ./wayland
     ./xserver.nix

@@ -99,13 +99,16 @@
       gnome.enable = lib.mkDefault true;
       mullvad.enable = lib.mkDefault true;
       printing.enable = lib.mkDefault false;
-      steam.enable = lib.mkDefault false;
       virtualization.enable = lib.mkDefault true;
       wayland = {
         enable = lib.mkDefault true;
         umbriel.enable = lib.mkDefault true;
         luciole.enable = lib.mkDefault true;
       };
+    };
+    gaming = {
+      enable = lib.mkDefault false;
+      steam.enable = lib.mkDefault false;
     };
   };
 }
