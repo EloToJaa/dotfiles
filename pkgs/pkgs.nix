@@ -26,6 +26,7 @@
     inherit pyproject-build-systems pyproject-nix uv2nix unifi-mcp-src;
   };
   dreame-vacuum = pkgs.unstable.callPackage ./dreame-vacuum {};
+  vicelauncher = pkgs.unstable.callPackage ./vicelauncher {};
   zsh-auto-notify = pkgs.callPackage ./zsh-auto-notify {};
   webrtc = pkgs.unstable.callPackage ./webrtc {};
   webrtc-camera = pkgs.callPackage ./webrtc-camera {};

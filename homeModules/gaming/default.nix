@@ -5,5 +5,6 @@
   imports = [
     ./pengvin.nix
     ./prismlauncher.nix
+    ./vicelauncher.nix
   ];
 }

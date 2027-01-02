@@ -32,5 +32,8 @@ in {
 
   programs.craftapps.enable = true; # links /usr/share/fonts for the artcraft apps' text tools
 
-  home-manager.users.${username}.modules.gaming.pengvin.enable = true;
+  home-manager.users.${username}.modules.gaming = {
+    pengvin.enable = true;
+    vicelauncher.enable = true;
+  };
 }
